@@ -1,0 +1,17 @@
+# mcpfwd (github.com/chlorodose/mcpfwd, cmd/mcpfwd): MCP relay for the
+# t3code pod. The build context is a clean checkout of that repository:
+#
+#   podman build --build-arg VERSION=<rev> -f images/mcpfwd/Containerfile \
+#     -t ghcr.io/lilith-aster/mcpfwd:<rev> ../mcpfwd
+FROM docker.io/library/golang:1.26.5-trixie@sha256:55d3b3d8ea3ae125d21f528f392a7ae0efbd9c69cbac7a479921121af3c7b2a2 AS build
+ARG VERSION=dev
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/mcpfwd ./cmd/mcpfwd
+
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:89e00a7e78df216bcbf495e7f43135f03ddbd3e98024a4104731872d6c8cf3c6
+COPY --from=build /out/mcpfwd /usr/local/bin/mcpfwd
+USER 1000:1000
+ENTRYPOINT ["/usr/local/bin/mcpfwd"]

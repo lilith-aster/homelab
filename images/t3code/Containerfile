@@ -1,0 +1,87 @@
+# T3 Code remote environment: the t3 server as entrypoint, plus the claude,
+# codex and agy agent CLIs. The user's home (/home/dev) is a persistent volume,
+# so everything the image ships lives outside it.
+#
+# Build:  podman build -t ghcr.io/lilith-aster/t3code:<T3_VERSION>-<rev> images/t3code
+
+# t3gw, the sign-in gateway (gateway/); it runs as a sidecar from this same
+# image because it mints pairing tokens with the t3 CLI.
+FROM docker.io/library/golang:1.26.5-trixie@sha256:55d3b3d8ea3ae125d21f528f392a7ae0efbd9c69cbac7a479921121af3c7b2a2 AS gateway
+WORKDIR /src
+COPY gateway/go.mod gateway/go.sum ./
+RUN go mod download
+COPY gateway/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/t3gw .
+
+FROM docker.io/library/node:24.22.1-trixie-slim@sha256:c8c4a7483bb04544293c82a3eecc3081c37ff5dfedcaf819d60e6e4aaad35b12
+
+ARG T3_VERSION=0.1.13
+ARG T3_SHA256=64e0f8446d3f618b157d4e5a0a6808ab3c8bf1a1b3e44eab3100e554be05e5d7
+ARG AGY_VERSION=1.5.22
+ARG AGY_SHA256=20bb40340b92eaa59adac40b4b7afa02da0d10eed87faeac46d89bea009c648b
+ARG CLAUDE_CODE_VERSION=2.1.334
+ARG CODEX_VERSION=0.173.0
+
+# Developer basics the agents expect to find on PATH.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl git openssh-client gnupg \
+      ripgrep fd-find jq less procps tini tzdata \
+      python3 python3-venv make g++ unzip xz-utils \
+ && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+ && rm -rf /var/lib/apt/lists/*
+
+# T3 Code self-contained server (same artifact the `t3` npm launcher fetches).
+RUN set -eux; \
+    archive="t3-${T3_VERSION}-linux-x64.tar.gz"; \
+    curl -fsSL -o "/tmp/${archive}" "https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/${archive}"; \
+    echo "${T3_SHA256}  /tmp/${archive}" | sha256sum -c -; \
+    mkdir -p /opt/t3; \
+    tar -xzf "/tmp/${archive}" -C /opt/t3 --strip-components=1; \
+    rm "/tmp/${archive}"; \
+    ln -s /opt/t3/t3 /usr/local/bin/t3
+
+# Antigravity CLI.
+RUN set -eux; \
+    archive="agy_cli_linux_x64.tar.gz"; \
+    curl -fsSL -o "/tmp/${archive}" "https://github.com/google-antigravity/antigravity-cli/releases/download/${AGY_VERSION}/${archive}"; \
+    echo "${AGY_SHA256}  /tmp/${archive}" | sha256sum -c -; \
+    mkdir -p /opt/agy; \
+    tar -xzf "/tmp/${archive}" -C /opt/agy; \
+    rm "/tmp/${archive}"; \
+    test -x /opt/agy/antigravity; \
+    ln -s /opt/agy/antigravity /usr/local/bin/agy
+
+# Claude Code and Codex from npm, pinned.
+RUN npm install -g --omit=dev \
+      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+      "@openai/codex@${CODEX_VERSION}" \
+ && npm cache clean --force
+
+# mcpfwd client side: agents run `mcpfwd stdio <user>/<server>` against the
+# relay sidecar's unix socket (see images/mcpfwd and service/t3code.yaml).
+ARG MCPFWD_IMAGE=ghcr.io/lilith-aster/mcpfwd:e8a3947
+COPY --from=${MCPFWD_IMAGE} /usr/local/bin/mcpfwd /usr/local/bin/mcpfwd
+COPY --from=gateway /out/t3gw /usr/local/bin/t3gw
+
+# Agent skills shipped with the image; not registered with any agent yet.
+COPY skills/ /usr/share/agent-skills/
+
+# Unprivileged user whose home is the persistent volume. The base image's
+# `node` user owns uid 1000; rename it rather than adding a second account.
+RUN usermod -l dev -d /home/dev -m node && groupmod -n dev node
+
+ENV HOME=/home/dev \
+    T3CODE_HOME=/home/dev/.t3 \
+    T3CODE_TELEMETRY_ENABLED=false \
+    DISABLE_AUTOUPDATER=1 \
+    MCPFWD_LOCAL=/run/mcpfwd/mcpfwd.sock \
+    SHELL=/bin/bash \
+    PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin:/home/dev/.local/bin
+
+USER 1000:1000
+WORKDIR /home/dev
+EXPOSE 3773
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["t3", "serve", "--host", "0.0.0.0", "--port", "3773"]

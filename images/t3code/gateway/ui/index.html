@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 网关</title>
+{{template "style" .}}
+</head>
+<body>
+<main>
+  <header>
+    <h1>T3 网关</h1>
+    <div class="row small muted">
+      <span>{{.User}} · 策略 <code>{{.Policy}}</code></span>
+      <a class="button" href="{{.LogoutPath}}">退出</a>
+    </div>
+  </header>
+
+  {{if .Browser}}
+  <section>
+    <h2>在此浏览器使用 T3</h2>
+    <p class="muted">签发一次性配对码，并直接登录本浏览器里的 T3 网页端。</p>
+    <div class="row">
+      <a class="button" href="/_gw/pair"><b>登录 T3 网页端</b></a>
+      <a class="button" href="/">打开 T3</a>
+    </div>
+  </section>
+  {{end}}
+
+  {{if .Device}}
+  <section>
+    <h2>连接其他设备</h2>
+    <p class="muted">为 T3 Code 应用生成配对链接。链接只能用一次，并会在短时间内过期。</p>
+    <button class="primary" id="device">生成配对链接</button>
+    <div class="result" id="device-result">
+      <img class="qr" id="qr" alt="配对二维码">
+      <div class="field"><div class="label">配对链接</div><code id="pairing-url"></code></div>
+      <div class="field"><div class="label">应用链接</div><a id="app-link">在 T3 Code 应用中打开</a></div>
+      <div class="field"><div class="label">配对码</div><code id="token"></code></div>
+      <div class="field small muted">有效期至 <span id="expires"></span></div>
+    </div>
+  </section>
+  {{end}}
+
+  {{if .MCPFwd}}
+  <section>
+    <h2>MCP 转发 (mcpfwd)</h2>
+    <p class="muted">把本机的 MCP 服务器转发到 T3 环境。relay 用户 <code>{{.RelayUser}}</code>。</p>
+    <p id="mcp-status" class="small">正在查询…</p>
+    <a class="button" href="/_gw/mcpfwd">查看 token 和 client.json</a>
+  </section>
+  {{end}}
+</main>
+<script nonce="{{.Nonce}}">
+const post = (url, body) => fetch(url, {
+  method: 'POST', credentials: 'same-origin',
+  headers: {'content-type': 'application/json'},
+  body: JSON.stringify(body || {}),
+}).then(async r => {
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+});
+
+const device = document.getElementById('device');
+if (device) device.addEventListener('click', async () => {
+  device.disabled = true;
+  try {
+    const p = await post('/_gw/api/pair', {kind: 'device'});
+    document.getElementById('qr').src = p.qr || '';
+    document.getElementById('qr').hidden = !p.qr;
+    document.getElementById('pairing-url').textContent = p.pairing_url;
+    document.getElementById('app-link').href = p.app_link;
+    document.getElementById('token').textContent = p.token;
+    document.getElementById('expires').textContent = new Date(p.expires_at).toLocaleString();
+    document.getElementById('device-result').classList.add('shown');
+  } catch (e) {
+    alert('生成失败：' + e.message);
+  } finally {
+    device.disabled = false;
+  }
+});
+
+async function refresh() {
+  const el = document.getElementById('mcp-status');
+  if (!el) return;
+  try {
+    const me = await fetch('/_gw/api/me', {credentials: 'same-origin'}).then(r => r.json());
+    const m = me.mcpfwd;
+    if (m.status_error) {
+      el.textContent = '状态未知：' + m.status_error;
+      el.className = 'small warn';
+    } else if (m.status) {
+      const servers = (m.status.servers || []).join(', ') || '无';
+      el.textContent = `客户端在线，转发的服务器：${servers}`;
+      el.className = 'small ok';
+    } else {
+      el.textContent = m.has_token ? '客户端未连接。' : '还没有 token。';
+      el.className = 'small muted';
+    }
+  } catch (e) {
+    el.textContent = '状态查询失败：' + e.message;
+    el.className = 'small warn';
+  }
+}
+
+refresh();
+</script>
+</body>
+</html>

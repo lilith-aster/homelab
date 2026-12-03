@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcpfwd token</title>
+{{template "style" .}}
+</head>
+<body>
+<main>
+  <header>
+    <h1>MCP 转发 (mcpfwd)</h1>
+    <div class="row small muted">
+      <span>{{.User}}</span>
+      <a class="button" href="/_gw/">返回网关</a>
+      <a class="button" href="{{.LogoutPath}}">退出</a>
+    </div>
+  </header>
+
+  {{if .MCPFwd}}
+  <section>
+    <h2>连接状态</h2>
+    <p class="muted">本机运行 <code>mcpfwd client</code>，把本机的 MCP 服务器转发到 T3 环境，环境里的 agent 就能使用它们。</p>
+    <p id="status" class="small">正在查询…</p>
+  </section>
+
+  <section>
+    <h2>Token</h2>
+    <div class="field"><div class="label">服务器</div><code id="server"></code></div>
+    <div class="field"><div class="label">relay 用户</div><code>{{.RelayUser}}</code></div>
+    <div class="field">
+      <div class="label">token</div>
+      <div class="row">
+        <code id="token">••••••••-••••-••••-••••-••••••••••••</code>
+        <button id="reveal" hidden>显示</button>
+        <button id="copy-token" hidden>复制</button>
+      </div>
+    </div>
+    <p id="no-token" class="small muted" hidden>还没有 token，签发一个即可开始使用。</p>
+    <div class="row">
+      <button class="primary" id="rotate">签发 token</button>
+    </div>
+    <p class="small muted">轮换后旧 token 立即作废，使用它的客户端会断开。</p>
+  </section>
+
+  <section id="client-section" hidden>
+    <h2>client.json</h2>
+    <p class="small muted">保存为 <code>client.json</code> 后运行 <code>mcpfwd client -config client.json</code>。在 <code>mcpServers</code> 里按 Claude Code 的 stdio 格式加入要转发的本地服务器；<code>"exec": true</code> 会让环境里的 agent 能在本机执行命令。</p>
+    <div class="row">
+      <a class="button" href="/_gw/api/mcpfwd/client.json">下载 client.json</a>
+      <button id="copy-client">复制</button>
+    </div>
+    <pre id="client"></pre>
+  </section>
+  {{else}}
+  <section>
+    <h2>未启用</h2>
+    <p class="muted">你的账号没有启用 MCP 转发，请联系管理员。</p>
+  </section>
+  {{end}}
+</main>
+{{if .MCPFwd}}
+<script nonce="{{.Nonce}}">
+let token = '';
+let revealed = false;
+const $ = id => document.getElementById(id);
+
+const copy = async (text, btn) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  } catch (e) {
+    alert('复制失败：' + e.message);
+  }
+};
+
+function show(d) {
+  $('server').textContent = d.client ? d.client.server : location.origin;
+  token = d.token || '';
+  $('no-token').hidden = !!token;
+  $('reveal').hidden = !token;
+  $('copy-token').hidden = !token;
+  $('token').hidden = !token;
+  $('token').textContent = token && revealed ? token : '••••••••-••••-••••-••••-••••••••••••';
+  $('reveal').textContent = revealed ? '隐藏' : '显示';
+  $('rotate').textContent = token ? '轮换 token' : '签发 token';
+  $('client-section').hidden = !d.client;
+  if (d.client) $('client').textContent = JSON.stringify(d.client, null, 2);
+
+  const el = $('status');
+  if (d.status_error) {
+    el.textContent = '状态未知：' + d.status_error;
+    el.className = 'small warn';
+  } else if (d.status) {
+    const servers = (d.status.servers || []).join(', ') || '无';
+    el.textContent = `客户端在线（${d.status.client}${d.status.host ? ' @ ' + d.status.host : ''}，自 ${new Date(d.status.since).toLocaleString()}），转发的服务器：${servers}`;
+    el.className = 'small ok';
+  } else {
+    el.textContent = token ? '客户端未连接。' : '还没有 token。';
+    el.className = 'small muted';
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch('/_gw/api/mcpfwd', {credentials: 'same-origin'});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.statusText);
+    show(d);
+  } catch (e) {
+    $('status').textContent = '查询失败：' + e.message;
+    $('status').className = 'small warn';
+  }
+}
+
+$('reveal').addEventListener('click', () => {
+  revealed = !revealed;
+  $('token').textContent = revealed ? token : '••••••••-••••-••••-••••-••••••••••••';
+  $('reveal').textContent = revealed ? '隐藏' : '显示';
+});
+$('copy-token').addEventListener('click', e => copy(token, e.currentTarget));
+$('copy-client').addEventListener('click', e => copy($('client').textContent, e.currentTarget));
+$('rotate').addEventListener('click', async () => {
+  if (token && !confirm('签发新 token 后旧 token 立即作废，正在使用它的客户端会断开。继续？')) return;
+  const btn = $('rotate');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/_gw/api/mcpfwd/token', {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'content-type': 'application/json'}, body: '{}',
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || r.statusText);
+    revealed = true;
+    await load();
+  } catch (e) {
+    alert('签发失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+load();
+setInterval(load, 15000);
+</script>
+{{end}}
+</body>
+</html>

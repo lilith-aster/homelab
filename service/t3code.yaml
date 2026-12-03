@@ -1,0 +1,510 @@
+# T3 Code remote environment (t3 server + claude/codex/agy), for testing
+# T3 Code's linked environments. Image: images/t3code/Containerfile.
+#
+# Pod layout (native sidecars start in this order):
+# - t3gw (images/t3code/gateway): sign-in gateway at /_gw/. Kanidm OIDC in
+#   front of it (SecurityPolicy t3code-gw) leaves an ID token cookie that
+#   t3gw verifies to learn the user's identity. It mints t3 pairing tokens
+#   with `t3 pair`, signs browsers in, and issues mcpfwd relay tokens by
+#   editing the relay config on its own volume.
+#   Full-page browser loads also pass through it: a browser without a t3
+#   session lands on /_gw/pair instead of t3's own pairing page.
+# - mcpfwd-relay (images/mcpfwd): accepts `mcpfwd client` connections at
+#   wss://t3.internal.lilith-aster.me/v1/connect (file transfers at
+#   /v1/files/<id>) and serves them on /run/mcpfwd/mcpfwd.sock, where agents
+#   run `mcpfwd stdio <user>/<server>`. It watches its config file, so tokens
+#   issued by t3gw apply without a restart.
+# - t3code: `t3 serve`, the agents' container. It cannot see the relay
+#   config or the gateway's volume.
+#
+# Manual pairing still works: kubectl -n t3code exec deploy/t3code -c t3code -- t3 pair
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: t3code
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.35
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: t3code
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: t3code-home
+  namespace: t3code
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: proxmox-nvram
+  resources:
+    requests:
+      storage: 16Gi
+---
+# Gateway state: relay/relay.json, the relay's users and tokens.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: t3code-gateway
+  namespace: t3code
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: proxmox-nvram
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: t3gw
+  namespace: t3code
+data:
+  # Policies: first match on users or groups (Kanidm groups, with or without
+  # @domain) wins. Empty scopes mean t3's default set; see `t3 pair --help`.
+  config.json: |
+    {
+      "listen": ":8080",
+      "public_url": "https://t3.internal.lilith-aster.me",
+      "t3_url": "http://127.0.0.1:3773",
+      "t3_home": "/home/dev/.t3",
+      "logout_path": "/_gw/logout",
+      "identity": {
+        "cookie": "t3gw-id",
+        "issuer": "https://idm.lilith-aster.me/oauth2/openid/t3code",
+        "audience": "t3code",
+        "jwks_url": "https://idm.lilith-aster.me/oauth2/openid/t3code/public_key.jwk",
+        "user_claim": "preferred_username",
+        "groups_claim": "groups"
+      },
+      "relay": {
+        "config_path": "/var/lib/t3gw/relay/relay.json",
+        "socket": "/run/mcpfwd/mcpfwd.sock",
+        "listen": ":8443",
+        "local_mode": "0660"
+      },
+      "policies": [
+        {
+          "name": "owner",
+          "users": ["lilith"],
+          "browser": {"ttl": "2m"},
+          "device": {"ttl": "10m"},
+          "mcpfwd": {"relay_user": "{user}"}
+        },
+        {
+          "name": "member",
+          "groups": ["t3code_users"],
+          "browser": {"ttl": "2m"},
+          "device": {"ttl": "10m"},
+          "mcpfwd": {"relay_user": "{user}"}
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: t3code
+  namespace: t3code
+  labels:
+    app.kubernetes.io/name: t3code
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: t3code
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: t3code
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      imagePullSecrets:
+        - name: ghcr-pull # secrets/kustomization.yaml
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Native sidecar; starts first so the relay config exists before the
+        # relay reads it.
+        - name: t3gw
+          image: ghcr.io/lilith-aster/t3code:0.1.13-8@sha256:ae3fda4297d9b1b097ecc8427ce2cf6b4cc1392805629934051cf65419503411
+          restartPolicy: Always
+          command:
+            - /usr/local/bin/t3gw
+            - -config
+            - /etc/t3gw/config.json
+          ports:
+            - name: gw
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            httpGet:
+              path: /_gw/healthz
+              port: gw
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /_gw/healthz
+              port: gw
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: home # `t3 pair` writes the pairing into t3's state
+              mountPath: /home/dev
+            - name: gateway-state
+              mountPath: /var/lib/t3gw
+            - name: t3gw-config
+              mountPath: /etc/t3gw
+              readOnly: true
+            - name: mcpfwd-run
+              mountPath: /run/mcpfwd
+            - name: gw-tmp
+              mountPath: /tmp
+        - name: mcpfwd-relay
+          image: ghcr.io/lilith-aster/mcpfwd:e8a3947@sha256:acb4454acdaf5cda41e65563b87973d134fda90f7890f0abe7dc3564b1c89280
+          restartPolicy: Always
+          args:
+            - relay
+            - -config
+            - /etc/mcpfwd/relay.json
+          ports:
+            - name: relay
+              containerPort: 8443
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            tcpSocket:
+              port: relay
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            tcpSocket:
+              port: relay
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: mcpfwd-run
+              mountPath: /run/mcpfwd
+            # A directory mount, so t3gw's atomic renames show up here.
+            - name: gateway-state
+              mountPath: /etc/mcpfwd
+              subPath: relay
+              readOnly: true
+      containers:
+        - name: t3code
+          image: ghcr.io/lilith-aster/t3code:0.1.13-8@sha256:ae3fda4297d9b1b097ecc8427ce2cf6b4cc1392805629934051cf65419503411
+          ports:
+            - name: http
+              containerPort: 3773
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+          volumeMounts:
+            - name: home
+              mountPath: /home/dev
+            - name: tmp
+              mountPath: /tmp
+            - name: mcpfwd-run
+              mountPath: /run/mcpfwd
+      volumes:
+        - name: mcpfwd-run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: gateway-state
+          persistentVolumeClaim:
+            claimName: t3code-gateway
+        - name: t3gw-config
+          configMap:
+            name: t3gw
+        - name: home
+          persistentVolumeClaim:
+            claimName: t3code-home
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: gw-tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3code
+  namespace: t3code
+spec:
+  selector:
+    app.kubernetes.io/name: t3code
+  ports:
+    - name: http
+      port: 3773
+      targetPort: http
+    - name: relay
+      port: 8443
+      targetPort: relay
+    - name: gw
+      port: 8080
+      targetPort: gw
+---
+# Ingress only from the shared gateway; egress to DNS, the public internet and
+# the gateway (for *.lilith-aster.me), never to cluster or LAN addresses.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: t3code
+  namespace: t3code
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: manager
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: default
+              gateway.envoyproxy.io/owning-gateway-namespace: manager
+      ports:
+        - protocol: TCP
+          port: 3773
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 127.0.0.0/8
+              - 100.64.0.0/10
+              - 224.0.0.0/4
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: manager
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: default
+              gateway.envoyproxy.io/owning-gateway-namespace: manager
+      ports:
+        - protocol: TCP
+          port: 10080
+        - protocol: TCP
+          port: 10443
+        - protocol: UDP
+          port: 10443
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: from-gateway-to-t3code
+  namespace: t3code
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: manager
+  to:
+    - group: ""
+      kind: Service
+      name: t3code
+---
+# Unauthenticated routes; /_gw/* (except the pairing page) is on t3code-gw.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: t3code
+  namespace: manager
+spec:
+  parentRefs:
+    - name: default
+  hostnames:
+    - t3.internal.lilith-aster.me
+  rules:
+    # mcpfwd client WebSocket and streamed file transfers.
+    - matches:
+        - path:
+            type: Exact
+            value: /v1/connect
+        - path:
+            type: PathPrefix
+            value: /v1/files
+      timeouts:
+        request: 0s
+      backendRefs:
+        - name: t3code
+          namespace: t3code
+          kind: Service
+          port: 8443
+    # The pairing page must load before OIDC sign-in: it also finishes
+    # plain t3 pairing links (/pair#token=...) without one.
+    - matches:
+        - path:
+            type: Exact
+            value: /_gw/pair
+      backendRefs:
+        - name: t3code
+          namespace: t3code
+          kind: Service
+          port: 8080
+    # Full-page browser loads go through t3gw, which checks for a t3 session.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+          headers:
+            - name: Sec-Fetch-Dest
+              value: document
+      timeouts:
+        request: 0s
+      backendRefs:
+        - name: t3code
+          namespace: t3code
+          kind: Service
+          port: 8080
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      timeouts:
+        request: 0s
+      backendRefs:
+        - name: t3code
+          namespace: t3code
+          kind: Service
+          port: 3773
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: t3code-gw
+  namespace: manager
+spec:
+  parentRefs:
+    - name: default
+  hostnames:
+    - t3.internal.lilith-aster.me
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /_gw
+      backendRefs:
+        - name: t3code
+          namespace: t3code
+          kind: Service
+          port: 8080
+---
+# Kanidm OIDC client `t3code` (group t3code_users). Envoy runs the login and
+# keeps the ID token in the t3gw-id cookie. t3gw verifies that token itself
+# instead of trusting headers: the t3code container shares the pod network
+# and can reach t3gw without passing through Envoy.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: t3code-gw
+  namespace: manager
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: t3code-gw
+  oidc:
+    provider:
+      issuer: https://idm.lilith-aster.me/oauth2/openid/t3code
+    clientID: t3code
+    clientSecret:
+      name: t3code-oidc # secrets/kustomization.yaml
+    redirectURL: https://t3.internal.lilith-aster.me/_gw/oauth2/callback
+    logoutPath: /_gw/logout
+    scopes: [openid, profile, email, groups]
+    refreshToken: true
+    # t3gw reads the ID token from its cookie.
+    disableTokenEncryption: true
+    cookieNames:
+      idToken: t3gw-id
+      accessToken: t3gw-access

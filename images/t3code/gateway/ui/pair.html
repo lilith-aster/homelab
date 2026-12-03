@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 登录</title>
+{{template "style" .}}
+</head>
+<body>
+<main>
+  <header><h1>T3 Code</h1></header>
+  <section>
+    <h2 id="title">正在登录…</h2>
+    <p id="detail" class="muted">请稍候。</p>
+    <div class="row" id="actions" hidden>
+      <a class="button" href="/_gw/">打开网关</a>
+      <a class="button" id="retry" href="/_gw/pair">重试</a>
+    </div>
+  </section>
+</main>
+<script nonce="{{.Nonce}}">
+(async () => {
+  const title = document.getElementById('title');
+  const detail = document.getElementById('detail');
+  const fail = (t, d) => {
+    title.textContent = t;
+    detail.textContent = d;
+    detail.className = 'warn';
+    document.getElementById('actions').hidden = false;
+  };
+
+  const params = new URLSearchParams(location.search);
+  let next = params.get('next') || '/';
+  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/_gw')) next = '/';
+  const fromLogin = params.get('signed_in') === '1';
+
+  // Take the token out of the address bar before anything else.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  let token = hash.get('token');
+  const keep = new URLSearchParams();
+  if (next !== '/') keep.set('next', next);
+  history.replaceState(null, '', location.pathname + (keep.size ? '?' + keep : ''));
+  document.getElementById('retry').href = location.pathname + (keep.size ? '?' + keep : '');
+
+  if (!token) {
+    title.textContent = '正在签发配对码…';
+    let r;
+    try {
+      r = await fetch('/_gw/api/pair', {
+        method: 'POST', credentials: 'same-origin', redirect: 'manual',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({kind: 'browser'}),
+      });
+    } catch (e) {
+      return fail('无法连接网关', String(e));
+    }
+    if (r.type === 'opaqueredirect' || r.status === 401) {
+      if (fromLogin) return fail('登录未完成', '身份提供方已返回，但网关没有收到身份信息。');
+      keep.set('signed_in', '1');
+      location.replace('/_gw/login?next=' + encodeURIComponent(location.pathname + '?' + keep));
+      return;
+    }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) return fail('无法签发配对码', body.error || r.statusText);
+    token = body.token;
+  }
+
+  title.textContent = '正在登录 T3…';
+  const s = await fetch('/api/auth/browser-session', {
+    method: 'POST', credentials: 'same-origin',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify({credential: token}),
+  }).catch(e => ({ok: false, statusText: String(e)}));
+  if (!s.ok) {
+    const body = s.json ? await s.json().catch(() => ({})) : {};
+    return fail('配对码无效或已过期', body.message || body.error || s.statusText || '');
+  }
+  location.replace(next);
+})();
+</script>
+</body>
+</html>
