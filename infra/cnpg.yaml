@@ -65,11 +65,6 @@ spec:
     clientCASecret: db-ca
     serverTLSSecret: postgres-server
     replicationTLSSecret: postgres-streaming-replica
-  managed:
-    roles:
-      # Retired; drop the entry once the role is gone from the database.
-      - name: chlorodose
-        ensure: absent
   postgresql:
     pg_hba:
       - hostssl all all all cert
