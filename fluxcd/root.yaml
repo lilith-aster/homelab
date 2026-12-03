@@ -52,6 +52,6 @@ spec:
             value: true
   sync:
     kind: GitRepository
-    url: "https://github.com/chlorodose/homelab.git"
+    url: "https://github.com/lilith-aster/homelab.git"
     ref: "refs/heads/main"
     path: "."

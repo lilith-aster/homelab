@@ -3,7 +3,7 @@ kind: OCIRepository
 metadata:
   name: kanidm
 spec:
-  url: oci://ghcr.io/chlorodose/kanidm-helm-chart/charts/kanidm
+  url: oci://ghcr.io/lilith-aster/kanidm-helm-chart/charts/kanidm
   ref:
     semver: "^0.1"
 ---

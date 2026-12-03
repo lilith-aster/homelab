@@ -3,7 +3,7 @@ kind: OCIRepository
 metadata:
   name: dnsexporter
 spec:
-  url: oci://ghcr.io/chlorodose/dnsexporter-helm/charts/dnsexporter
+  url: oci://ghcr.io/lilith-aster/dnsexporter-helm/charts/dnsexporter
   ref:
     semver: "^0.1"
 ---

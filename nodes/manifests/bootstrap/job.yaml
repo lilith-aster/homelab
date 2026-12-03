@@ -24,7 +24,7 @@ spec:
               mkdir /work && cd /work
 
               echo "Fetching Repo" >&2
-              git clone https://github.com/chlorodose/homelab.git -b main --depth 1
+              git clone https://github.com/lilith-aster/homelab.git -b main --depth 1
 
               echo "Running Bootstrap" >&2
               ./homelab/bootstrap
