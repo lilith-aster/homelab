@@ -30,14 +30,13 @@ metadata:
   namespace: manager
 spec:
   acme:
-    email: chlorodose@chlorodose.me
+    email: lilith@lilith-aster.me
     server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: letsencrypt-account-key
     solvers:
       - dns01:
           cloudflare:
-            email: chlorodose@chlorodose.me
             apiTokenSecretRef:
               name: cloudflare-api-token
               key: api-token

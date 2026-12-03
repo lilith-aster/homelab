@@ -67,10 +67,9 @@ spec:
     replicationTLSSecret: postgres-streaming-replica
   managed:
     roles:
+      # Retired; drop the entry once the role is gone from the database.
       - name: chlorodose
-        login: true
-        superuser: true
-        disablePassword: true
+        ensure: absent
   postgresql:
     pg_hba:
       - hostssl all all all cert
@@ -420,23 +419,6 @@ spec:
     - postgres-rw.database.svc
     - postgres-r.database.svc
     - postgres-ro.database.svc
-  issuerRef:
-    name: db-ca
-    kind: Issuer
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: postgres-chlorodose
-  namespace: database
-spec:
-  secretName: postgres-chlorodose
-  secretTemplate:
-    labels:
-      cnpg.io/reload: "true"
-  usages:
-    - client auth
-  commonName: chlorodose
   issuerRef:
     name: db-ca
     kind: Issuer
