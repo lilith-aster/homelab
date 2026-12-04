@@ -12,6 +12,7 @@ resources:
   - network-monitoring.yaml
   - sub2api.yaml
   - t3code.yaml
+  - selfsync.yaml
   - www
 components:
   - ../utils

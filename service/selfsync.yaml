@@ -1,0 +1,530 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: selfsync-data
+  namespace: service
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: proxmox-nvram
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selfsync
+  namespace: service
+  labels:
+    app.kubernetes.io/name: selfsync
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: selfsync
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: selfsync
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: selfsync
+          image: ghcr.io/loyalpartner/selfsync:0.2.1@sha256:b5666eab895eae7f29cac1e95569fd8a0df41948e8f9cdc43df4802be789c5c2
+          env:
+            - name: SELFSYNC_ADDR
+              value: "0.0.0.0:8080"
+            - name: SELFSYNC_ADMIN_ADDR
+              value: "127.0.0.1:8081"
+            - name: SELFSYNC_DB
+              value: "/data/selfsync.db"
+            - name: RUST_LOG
+              value: "selfsync_server=info,http=info"
+            - name: TZ
+              value: "Asia/Shanghai"
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: selfsync-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: selfsync
+  namespace: service
+spec:
+  selector:
+    app.kubernetes.io/name: selfsync
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# selfsync-server has no built-in authentication: accept traffic only from the
+# shared Envoy Gateway on port 8080 and block all egress and admin port access.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: selfsync
+  namespace: service
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: selfsync
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: manager
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: default
+              gateway.envoyproxy.io/owning-gateway-namespace: manager
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress: []
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: from-gateway-to-selfsync
+  namespace: service
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: manager
+  to:
+    - group: ""
+      kind: Service
+      name: selfsync
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: selfsync-oauth-protected-resource
+  namespace: manager
+spec:
+  directResponse:
+    statusCode: 200
+    contentType: application/json
+    body:
+      type: Inline
+      inline: |
+        {
+          "resource": "https://selfsync.lilith-aster.me",
+          "authorization_servers": [
+            "https://idm.lilith-aster.me/oauth2/openid/chromium_sync"
+          ],
+          "client_id": "chromium_sync",
+          "bearer_methods_supported": ["header"]
+        }
+---
+# RFC 9728 protected resource metadata (unauthenticated, no redirect).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: selfsync-well-known
+  namespace: manager
+spec:
+  parentRefs:
+    - name: default
+  hostnames:
+    - selfsync.lilith-aster.me
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /.well-known/oauth-protected-resource
+          method: GET
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: selfsync-oauth-protected-resource
+---
+# Sync routes (protected by SecurityPolicy selfsync).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: selfsync
+  namespace: manager
+spec:
+  parentRefs:
+    - name: default
+  hostnames:
+    - selfsync.lilith-aster.me
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - Authorization
+      timeouts:
+        request: 120s
+      backendRefs:
+        - name: selfsync
+          namespace: service
+          kind: Service
+          port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: selfsync
+  namespace: manager
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: selfsync
+  jwt:
+    providers:
+      - name: kanidm
+        issuer: https://idm.lilith-aster.me/oauth2/openid/chromium_sync
+        audiences:
+          - chromium_sync
+        extractFrom:
+          headers:
+            - name: Authorization
+              valuePrefix: "Bearer "
+        remoteJWKS:
+          uri: https://idm.lilith-aster.me/oauth2/openid/chromium_sync/public_key.jwk
+          cacheDuration: 15m
+          backendSettings:
+            retry:
+              numRetries: 3
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: selfsync
+  namespace: manager
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: selfsync
+  timeout:
+    http:
+      requestTimeout: 120s
+  responseOverride:
+    - match:
+        statusCodes:
+          - type: Value
+            value: 401
+      response:
+        statusCode: 401
+        header:
+          set:
+            - name: WWW-Authenticate
+              value: 'Bearer resource_metadata="https://selfsync.lilith-aster.me/.well-known/oauth-protected-resource"'
+---
+# Daily SQLite WAL-safe snapshot backup to SeaweedFS S3.
+apiVersion: seaweed.seaweedfs.com/v1
+kind: Bucket
+metadata:
+  name: selfsync-backup
+  namespace: database
+spec:
+  clusterRef:
+    name: seaweed
+  reclaimPolicy: Retain
+  adoptExisting: true
+  versioning: "Off"
+  objectLock: false
+  quota:
+    size: 2Gi
+    enforce: true
+  owner: selfsync-backup
+  access:
+    - user: selfsync-backup
+      actions: [Read, Write, List]
+  placement:
+    fsync: false
+    worm: false
+    readOnly: false
+  anonymousRead: false
+---
+apiVersion: seaweed.seaweedfs.com/v1
+kind: BucketLifecyclePolicy
+metadata:
+  name: selfsync-backup
+  namespace: database
+spec:
+  bucketRef:
+    name: selfsync-backup
+  reclaimPolicy: Delete
+  rules:
+    - id: expire-after-90-days
+      status: Enabled
+      expiration:
+        days: 90
+      abortIncompleteMultipartUpload:
+        daysAfterInitiation: 1
+---
+apiVersion: seaweed.seaweedfs.com/v1
+kind: S3Identity
+metadata:
+  name: selfsync-backup
+  namespace: database
+spec:
+  seaweedRef:
+    name: seaweed
+---
+apiVersion: seaweed.seaweedfs.com/v1
+kind: ResourceReferenceGrant
+metadata:
+  name: allow-selfsync-backup-from-service
+  namespace: database
+spec:
+  from:
+    - group: seaweed.seaweedfs.com
+      kind: S3Credentials
+      namespace: service
+  to:
+    - group: seaweed.seaweedfs.com
+      kind: S3Identity
+      name: selfsync-backup
+---
+apiVersion: seaweed.seaweedfs.com/v1
+kind: S3Credentials
+metadata:
+  name: selfsync-backup
+  namespace: service
+spec:
+  seaweedRef:
+    name: seaweed
+    namespace: database
+  identityRef:
+    name: selfsync-backup
+  secretRef:
+    name: seaweed-selfsync-backup-key
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: selfsync-backup-archive
+  namespace: service
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: proxmox-nvram
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: selfsync-backup-archive
+  namespace: service
+spec:
+  schedule: "40 0 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: selfsync
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: docker.io/keinos/sqlite3:3.54.1
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  SRC=/source
+                  DST=/archive
+                  WORK=/tmp/work
+                  mkdir -p "$WORK"
+                  [ -e "$SRC/selfsync.db" ] || { echo "selfsync.db not found in $SRC" >&2; exit 1; }
+                  for ext in "" "-wal" "-shm"; do
+                    [ -e "$SRC/selfsync.db$ext" ] && cp -p "$SRC/selfsync.db$ext" "$WORK/selfsync.db$ext"
+                  done
+                  sqlite3 "$WORK/selfsync.db" ".backup '$WORK/snapshot.db'"
+                  check=$(sqlite3 "$WORK/snapshot.db" "PRAGMA integrity_check;")
+                  [ "$check" = "ok" ] || { echo "integrity_check failed: $check" >&2; exit 1; }
+                  ts=$(date -u +%Y-%m-%dT%H%M%SZ)
+                  out="selfsync-${ts}.db.gz"
+                  gzip -c "$WORK/snapshot.db" > "$DST/.${out}.tmp"
+                  gzip -t "$DST/.${out}.tmp"
+                  mv "$DST/.${out}.tmp" "$DST/$out"
+                  echo "archived $out"
+
+                  now=$(date -u +%s)
+                  for f in "$DST"/selfsync-*.db.gz; do
+                    [ -e "$f" ] || continue
+                    b=$(basename "$f")
+                    d=${b#selfsync-}
+                    d=${d%%T*}
+                    age=$(( (now - $(date -u -d "$d" +%s)) / 86400 ))
+                    dow=$(date -u -d "$d" +%u)
+                    if [ "$age" -gt 28 ] || { [ "$age" -gt 7 ] && [ "$dow" != 7 ]; }; then
+                      rm -f "$f"
+                      echo "pruned $b"
+                    fi
+                  done
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  readOnly: true
+                - name: archive
+                  mountPath: /archive
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: upload
+              image: rclone/rclone:1.76.0
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              args:
+                - copy
+                - /archive
+                - s3:selfsync-backup
+                - --include=selfsync-*.db.gz
+                - --immutable
+                - --checksum
+                - -v
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RCLONE_CONFIG
+                  value: /tmp/rclone.conf
+                - name: RCLONE_CONFIG_S3_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_S3_PROVIDER
+                  value: SeaweedFS
+                - name: RCLONE_CONFIG_S3_ENDPOINT
+                  value: http://seaweed-s3.database.svc:8333
+                - name: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: seaweed-selfsync-backup-key
+                      key: accessKey
+                - name: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: seaweed-selfsync-backup-key
+                      key: secretKey
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: archive
+                  mountPath: /archive
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 128Mi
+            - name: source
+              persistentVolumeClaim:
+                claimName: selfsync-data
+                readOnly: true
+            - name: archive
+              persistentVolumeClaim:
+                claimName: selfsync-backup-archive
