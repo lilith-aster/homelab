@@ -3995,3 +3995,34 @@ data:
         }
       ]
     }
+---
+# Router (VyOS) static IPv6 lives inside the ISP-delegated /56 (kept in pd.conf on the router).
+# /config/user-data/pd-watch on the router decodes every DHCPv6 Reply on pppoe0 and
+# logs PD_PREFIX_OK / PD_PREFIX_MISMATCH / PD_PREFIX_MISSING (tag pd-watch) to
+# VictoriaLogs via the all-facility syslog forward. Replies arrive about daily,
+# so the latest verdict within 3d decides: it clears itself once an OK follows.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: router-pd-prefix
+  namespace: manager
+  labels:
+    alert-datasource: vlogs
+spec:
+  groups:
+    - name: router-pd-prefix
+      type: vlogs
+      interval: 10m
+      rules:
+        - alert: RouterPdPrefixChanged
+          expr: >-
+            _time:3d {hostname="lilith-router", app_name="pd-watch"}
+            (PD_PREFIX_MISMATCH OR PD_PREFIX_MISSING OR PD_PREFIX_OK)
+            | sort by (_time) desc | limit 1
+            | filter ~"PD_PREFIX_(MISMATCH|MISSING)"
+            | stats count() as bad
+            | filter bad:>0
+          labels:
+            severity: critical
+          annotations:
+            summary: "ISP DHCPv6-PD prefix differs from the static /56 configured on the router; static IPv6 addresses are now wrong (see pd-watch logs in VictoriaLogs)"
