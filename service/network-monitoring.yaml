@@ -4001,6 +4001,9 @@ data:
 # logs PD_PREFIX_OK / PD_PREFIX_MISMATCH / PD_PREFIX_MISSING (tag pd-watch) to
 # VictoriaLogs via the all-facility syslog forward. Replies arrive about daily,
 # so the latest verdict within 3d decides: it clears itself once an OK follows.
+# pd-probe.timer (every 5 min) additionally pings external IPv6 hosts with a source
+# inside that /56 and logs PD_PROBE_OK / PD_PROBE_FAIL; three failures in a row mean
+# the prefix is no longer routed to the router (or IPv6 upstream is down).
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:
@@ -4026,3 +4029,14 @@ spec:
             severity: critical
           annotations:
             summary: "ISP DHCPv6-PD prefix differs from the static /56 configured on the router; static IPv6 addresses are now wrong (see pd-watch logs in VictoriaLogs)"
+        - alert: RouterPdProbeFailing
+          expr: >-
+            _time:20m {hostname="lilith-router", app_name="pd-watch"}
+            (PD_PROBE_OK OR PD_PROBE_FAIL)
+            | sort by (_time) desc | limit 3
+            | stats count() if (PD_PROBE_FAIL) as bad
+            | filter bad:>=3
+          labels:
+            severity: critical
+          annotations:
+            summary: "Router cannot reach external IPv6 hosts from its delegated /56 (last 3 pd-probe runs failed): ISP likely stopped routing the prefix, or IPv6 upstream is down (see pd-watch logs in VictoriaLogs)"
