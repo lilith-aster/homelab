@@ -28,6 +28,9 @@ spec:
   values:
     image:
       repository: docker.io/dotwee/matrix-synapse-s3
+      # Pinned: the chart's appVersion tag can be published before this third-party
+      # image exists (3.12.45 vs v1.167.0 stalled the release for a day).
+      tag: v1.167.0
     signingkey:
       job:
         enabled: false

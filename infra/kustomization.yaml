@@ -16,6 +16,7 @@ resources:
   - victoria.yaml
   - monitoring.yaml
   - backup-alerts.yaml
+  - flux-alerts.yaml
   - etcd-metrics-ca-sync.yaml
   - local-csi.yaml
   - seaweedfs.yaml

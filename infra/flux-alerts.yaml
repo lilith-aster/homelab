@@ -1,0 +1,27 @@
+# Flux resource health, from flux-operator's flux_resource_info metric (scraped via
+# the flux-operator ServiceMonitor). Alertmanager pushes warning alerts to ntfy.sh
+# (see infra/monitoring.yaml). A stalled HelmRelease (e.g. synapse, 2026-12) used to
+# go unnoticed because the rolled-back release kept serving.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flux-reconcile
+  namespace: manager
+spec:
+  groups:
+    - name: flux-reconcile
+      rules:
+        - alert: FluxResourceNotReady
+          expr: flux_resource_info{ready="False", suspended="False"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} not ready for 15m ({{ $labels.reason }})"
+        - alert: FluxMetricsMissing
+          expr: absent(flux_resource_info{kind="Kustomization"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No Flux resource metrics from flux-operator; Flux failures would go unnoticed"
