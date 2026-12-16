@@ -10,6 +10,7 @@ resources:
   - openlist.yaml
   - dnsexporter.yaml
   - network-monitoring.yaml
+  - ralvpn-observability.yaml
   - sub2api.yaml
   - t3code.yaml
   - selfsync.yaml
