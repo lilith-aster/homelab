@@ -272,6 +272,11 @@ spec:
           uid: victorialogs
           access: proxy
           url: http://vlselect-vlogs.database.svc:9471
+        - name: VictoriaTraces
+          type: tempo
+          uid: victoriatraces
+          access: proxy
+          url: http://vtsingle-vtraces.database.svc:10428/select/tempo
       victoriametrics:
         datasources:
           - name: Prometheus
