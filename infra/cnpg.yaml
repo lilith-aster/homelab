@@ -206,13 +206,16 @@ spec:
 ---
 # WAL archive and base backup target (VersityGW, infra/versitygw.yaml). Same layout
 # and serverName as pgbackup, so the SeaweedFS copy stays one continuous chain.
+# Only a staging buffer: the mirror CronJob uses `rclone copy` (no deletes), so
+# SeaweedFS keeps the long history (90d bucket lifecycle). 7d keeps the 64Gi PVC
+# around 18G; 30d filled it to 85%.
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
   name: pgbackup-versity
   namespace: database
 spec:
-  retentionPolicy: "30d"
+  retentionPolicy: "7d"
   configuration:
     destinationPath: "s3://pgbackup/"
     endpointURL: "http://versitygw.database.svc:7070"
