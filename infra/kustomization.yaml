@@ -15,6 +15,7 @@ resources:
   - secret-generator.yaml
   - victoria.yaml
   - monitoring.yaml
+  - otel-collector.yaml
   - backup-alerts.yaml
   - flux-alerts.yaml
   - etcd-metrics-ca-sync.yaml
