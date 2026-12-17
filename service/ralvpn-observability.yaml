@@ -810,7 +810,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "max by (service.instance.id, peer, path) (ralvpn.path.mean_burst{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "expr": "max by (service.instance.id, peer, path) (ralvpn.path.rx.loss{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
               "legendFormat": "",
               "refId": "G",
               "instant": true,
@@ -822,9 +822,33 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "max by (service.instance.id, peer, path) (ralvpn.path.capacity{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "expr": "max by (service.instance.id, peer, path) (ralvpn.path.mean_burst{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
               "legendFormat": "",
               "refId": "H",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (service.instance.id, peer, path) (ralvpn.path.rx.rate{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "legendFormat": "",
+              "refId": "I",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (service.instance.id, peer, path) (ralvpn.path.capacity{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "legendFormat": "",
+              "refId": "J",
               "instant": true,
               "range": false,
               "format": "table"
@@ -852,7 +876,9 @@ data:
                   "Value #E": 7,
                   "Value #F": 8,
                   "Value #G": 9,
-                  "Value #H": 10
+                  "Value #H": 10,
+                  "Value #I": 11,
+                  "Value #J": 12
                 },
                 "renameByName": {
                   "Value #A": "Up",
@@ -861,8 +887,10 @@ data:
                   "Value #D": "RTTVar",
                   "Value #E": "Rel. OWD",
                   "Value #F": "Loss",
-                  "Value #G": "Burst",
-                  "Value #H": "Capacity",
+                  "Value #G": "RX Loss",
+                  "Value #H": "Burst",
+                  "Value #I": "RX Rate",
+                  "Value #J": "Capacity",
                   "service.instance.id": "Instance",
                   "peer": "Peer",
                   "path": "Path"
@@ -1090,6 +1118,52 @@ data:
               {
                 "matcher": {
                   "id": "byName",
+                  "options": "RX Loss"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "green"
+                        },
+                        {
+                          "value": 0.01,
+                          "color": "#EAB839"
+                        },
+                        {
+                          "value": 0.05,
+                          "color": "red"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
                   "options": "Burst"
                 },
                 "properties": [
@@ -1100,6 +1174,22 @@ data:
                   {
                     "id": "decimals",
                     "value": 2
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "RX Rate"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "unit",
+                    "value": "bps"
                   }
                 ]
               },
@@ -1308,7 +1398,7 @@ data:
           "id": 13,
           "type": "timeseries",
           "title": "Loss estimate",
-          "description": "Gilbert–Elliott mean loss rate per path.",
+          "description": "Outbound (peer-reported) and inbound (locally observed) mean loss rate per path.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1320,8 +1410,17 @@ data:
                 "uid": "prometheus"
               },
               "expr": "ralvpn.path.loss{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
-              "legendFormat": "{{service.instance.id}} · path {{path}}",
+              "legendFormat": "tx · {{service.instance.id}} · path {{path}}",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "ralvpn.path.rx.loss{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "legendFormat": "rx · {{service.instance.id}} · path {{path}}",
+              "refId": "B"
             }
           ],
           "interval": "",
@@ -1382,8 +1481,8 @@ data:
         {
           "id": 14,
           "type": "timeseries",
-          "title": "Estimated capacity",
-          "description": "Capacity estimate used by the scheduler.",
+          "title": "Capacity & inbound rate",
+          "description": "Effective outbound capacity used by the scheduler and locally observed inbound wire receive rate.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1395,8 +1494,17 @@ data:
                 "uid": "prometheus"
               },
               "expr": "ralvpn.path.capacity{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
-              "legendFormat": "{{service.instance.id}} · path {{path}}",
+              "legendFormat": "capacity · {{service.instance.id}} · path {{path}}",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "ralvpn.path.rx.rate{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "legendFormat": "rx rate · {{service.instance.id}} · path {{path}}",
+              "refId": "B"
             }
           ],
           "interval": "",
@@ -1654,7 +1762,7 @@ data:
           "id": 18,
           "type": "timeseries",
           "title": "FEC repair overhead",
-          "description": "Repair frames sent per data unit sent.",
+          "description": "Repair frames sent per data unit sent, split by FEC class.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1665,8 +1773,8 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (service.instance.id) (rate(ralvpn.tx.repair{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])) / clamp_min(sum by (service.instance.id) (rate(ralvpn.tx.units{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])), 1e-9)",
-              "legendFormat": "{{service.instance.id}}",
+              "expr": "sum by (service.instance.id, class) (rate(ralvpn.tx.repair{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])) / clamp_min(sum by (service.instance.id, class) (rate(ralvpn.tx.units{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])), 1e-9)",
+              "legendFormat": "{{class}} · {{service.instance.id}}",
               "refId": "A"
             }
           ],
@@ -1724,7 +1832,7 @@ data:
           "id": 19,
           "type": "timeseries",
           "title": "FEC recoveries",
-          "description": "Bodies reconstructed from repair frames, and decoder retries.",
+          "description": "Bodies reconstructed from repair frames and decoder retries, split by FEC class.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1735,8 +1843,8 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (service.instance.id) (rate(ralvpn.fec.recovered{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
-              "legendFormat": "recovered · {{service.instance.id}}",
+              "expr": "sum by (service.instance.id, class) (rate(ralvpn.fec.recovered{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "recovered {{class}} · {{service.instance.id}}",
               "refId": "A"
             },
             {
@@ -1744,8 +1852,8 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (service.instance.id) (rate(ralvpn.fec.decode_retries{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
-              "legendFormat": "decode retries · {{service.instance.id}}",
+              "expr": "sum by (service.instance.id, class) (rate(ralvpn.fec.decode_retries{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "decode retries {{class}} · {{service.instance.id}}",
               "refId": "B"
             }
           ],
@@ -1886,7 +1994,7 @@ data:
           "id": 21,
           "type": "timeseries",
           "title": "Resequencer skips",
-          "description": "Sequence positions skipped by reason, and units that arrived after being skipped.",
+          "description": "Sequence positions skipped by reason and class, and units that arrived after being skipped.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1897,8 +2005,8 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (service.instance.id, reason) (rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
-              "legendFormat": "skipped {{reason}} · {{service.instance.id}}",
+              "expr": "sum by (service.instance.id, reason, class) (rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "skipped {{reason}} · {{class}} · {{service.instance.id}}",
               "refId": "A"
             },
             {
@@ -1906,8 +2014,8 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (service.instance.id) (rate(ralvpn.reseq.late{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
-              "legendFormat": "late · {{service.instance.id}}",
+              "expr": "sum by (service.instance.id, class) (rate(ralvpn.reseq.late{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "late {{class}} · {{service.instance.id}}",
               "refId": "B"
             }
           ],
@@ -2103,7 +2211,7 @@ data:
         {
           "id": 24,
           "type": "row",
-          "title": "Underlay TCP",
+          "title": "Underlay QUIC",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -2116,8 +2224,8 @@ data:
         {
           "id": 25,
           "type": "timeseries",
-          "title": "Unsent bytes",
-          "description": "Bytes queued in the TCP send buffer and not yet sent.",
+          "title": "QUIC CWND & outer window",
+          "description": "Outer QUIC congestion window and core-assigned outer window per path.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2128,9 +2236,18 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "ralvpn.path.tcp.notsent{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
-              "legendFormat": "{{service.instance.id}} · path {{path}}",
+              "expr": "ralvpn.path.quic.cwnd{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "legendFormat": "cwnd · {{service.instance.id}} · path {{path}}",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "ralvpn.path.outer_window{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "legendFormat": "outer window · {{service.instance.id}} · path {{path}}",
+              "refId": "B"
             }
           ],
           "interval": "",
@@ -2185,8 +2302,8 @@ data:
         {
           "id": 26,
           "type": "timeseries",
-          "title": "Outstanding segments",
-          "description": "Sent TCP segments not yet acknowledged.",
+          "title": "QUIC RTT",
+          "description": "Outer QUIC smoothed and minimum RTT per path.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2197,15 +2314,24 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "ralvpn.path.tcp.unacked{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
-              "legendFormat": "{{service.instance.id}} · path {{path}}",
+              "expr": "ralvpn.path.quic.rtt{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "legendFormat": "rtt · {{service.instance.id}} · path {{path}}",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "ralvpn.path.quic.min_rtt{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "legendFormat": "min rtt · {{service.instance.id}} · path {{path}}",
+              "refId": "B"
             }
           ],
           "interval": "",
           "fieldConfig": {
             "defaults": {
-              "unit": "none",
+              "unit": "s",
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 1,
@@ -2228,8 +2354,7 @@ data:
               },
               "color": {
                 "mode": "palette-classic"
-              },
-              "decimals": 0
+              }
             },
             "overrides": []
           },
@@ -2255,8 +2380,8 @@ data:
         {
           "id": 27,
           "type": "timeseries",
-          "title": "Retransmissions",
-          "description": "TCP segment retransmissions per second.",
+          "title": "QUIC packets & loss",
+          "description": "Outer QUIC sent packets, lost packets, and congestion events per second.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2267,9 +2392,27 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "rate(ralvpn.path.tcp.retrans{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])",
-              "legendFormat": "{{service.instance.id}} · path {{path}}",
+              "expr": "rate(ralvpn.path.quic.sent_packets{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])",
+              "legendFormat": "sent · {{service.instance.id}} · path {{path}}",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "rate(ralvpn.path.quic.lost_packets{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])",
+              "legendFormat": "lost · {{service.instance.id}} · path {{path}}",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "rate(ralvpn.path.quic.congestion_events{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])",
+              "legendFormat": "congestion · {{service.instance.id}} · path {{path}}",
+              "refId": "C"
             }
           ],
           "interval": "",
@@ -2324,8 +2467,8 @@ data:
         {
           "id": 28,
           "type": "timeseries",
-          "title": "Minimum RTT",
-          "description": "Minimum RTT reported by the kernel for the path's TCP sockets.",
+          "title": "QUIC path MTU",
+          "description": "Current outer QUIC path maximum UDP payload size.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2336,7 +2479,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "ralvpn.path.tcp.min_rtt{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+              "expr": "ralvpn.path.quic.mtu{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
               "legendFormat": "{{service.instance.id}} · path {{path}}",
               "refId": "A"
             }
@@ -2344,7 +2487,7 @@ data:
           "interval": "",
           "fieldConfig": {
             "defaults": {
-              "unit": "s",
+              "unit": "bytes",
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 1,
@@ -2367,7 +2510,8 @@ data:
               },
               "color": {
                 "mode": "palette-classic"
-              }
+              },
+              "decimals": 0
             },
             "overrides": []
           },
@@ -2393,18 +2537,309 @@ data:
         {
           "id": 29,
           "type": "row",
-          "title": "TCP relay",
-          "collapsed": false,
+          "title": "Underlay TCP",
+          "collapsed": true,
           "gridPos": {
             "x": 0,
             "y": 60,
             "w": 24,
             "h": 1
           },
+          "panels": [
+            {
+              "id": 30,
+              "type": "timeseries",
+              "title": "Unsent bytes",
+              "description": "Bytes queued in the TCP send buffer and not yet sent.",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "targets": [
+                {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "ralvpn.path.tcp.notsent{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+                  "legendFormat": "{{service.instance.id}} · path {{path}}",
+                  "refId": "A"
+                }
+              ],
+              "interval": "",
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "gradientMode": "opacity",
+                    "showPoints": "never",
+                    "spanNulls": 60000,
+                    "lineInterpolation": "linear",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "barAlignment": 0,
+                    "stacking": {
+                      "mode": "none",
+                      "group": "A"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    },
+                    "axisSoftMin": 0
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "gridPos": {
+                "x": 0,
+                "y": 61,
+                "w": 6,
+                "h": 7
+              }
+            },
+            {
+              "id": 31,
+              "type": "timeseries",
+              "title": "Outstanding segments",
+              "description": "Sent TCP segments not yet acknowledged.",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "targets": [
+                {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "ralvpn.path.tcp.unacked{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+                  "legendFormat": "{{service.instance.id}} · path {{path}}",
+                  "refId": "A"
+                }
+              ],
+              "interval": "",
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "gradientMode": "opacity",
+                    "showPoints": "never",
+                    "spanNulls": 60000,
+                    "lineInterpolation": "linear",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "barAlignment": 0,
+                    "stacking": {
+                      "mode": "none",
+                      "group": "A"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    },
+                    "axisSoftMin": 0
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "decimals": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "gridPos": {
+                "x": 6,
+                "y": 61,
+                "w": 6,
+                "h": 7
+              }
+            },
+            {
+              "id": 32,
+              "type": "timeseries",
+              "title": "Retransmissions",
+              "description": "TCP segment retransmissions per second.",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "targets": [
+                {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "rate(ralvpn.path.tcp.retrans{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])",
+                  "legendFormat": "{{service.instance.id}} · path {{path}}",
+                  "refId": "A"
+                }
+              ],
+              "interval": "",
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "pps",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "gradientMode": "opacity",
+                    "showPoints": "never",
+                    "spanNulls": 60000,
+                    "lineInterpolation": "linear",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "barAlignment": 0,
+                    "stacking": {
+                      "mode": "none",
+                      "group": "A"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    },
+                    "axisSoftMin": 0
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "gridPos": {
+                "x": 12,
+                "y": 61,
+                "w": 6,
+                "h": 7
+              }
+            },
+            {
+              "id": 33,
+              "type": "timeseries",
+              "title": "Minimum RTT",
+              "description": "Minimum RTT reported by the kernel for the path's TCP sockets.",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "targets": [
+                {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "ralvpn.path.tcp.min_rtt{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}",
+                  "legendFormat": "{{service.instance.id}} · path {{path}}",
+                  "refId": "A"
+                }
+              ],
+              "interval": "",
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "gradientMode": "opacity",
+                    "showPoints": "never",
+                    "spanNulls": 60000,
+                    "lineInterpolation": "linear",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "barAlignment": 0,
+                    "stacking": {
+                      "mode": "none",
+                      "group": "A"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    },
+                    "axisSoftMin": 0
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "gridPos": {
+                "x": 18,
+                "y": 61,
+                "w": 6,
+                "h": 7
+              }
+            }
+          ]
+        },
+        {
+          "id": 34,
+          "type": "row",
+          "title": "TCP relay",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 61,
+            "w": 24,
+            "h": 1
+          },
           "panels": []
         },
         {
-          "id": 30,
+          "id": 35,
           "type": "timeseries",
           "title": "Handshake decisions",
           "description": "TCP handshakes per minute, split by the relay or bypassed, by policy or fallback reason.",
@@ -2469,13 +2904,13 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 61,
+            "y": 62,
             "w": 8,
             "h": 9
           }
         },
         {
-          "id": 31,
+          "id": 36,
           "type": "timeseries",
           "title": "Relay rate per path",
           "description": "Estimated relay path capacity, the relay pacing rate, and the rate of non-relay traffic on the path.",
@@ -2579,13 +3014,13 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 61,
+            "y": 62,
             "w": 8,
             "h": 9
           }
         },
         {
-          "id": 32,
+          "id": 37,
           "type": "timeseries",
           "title": "Relay buffers",
           "description": "Payload retained until the receiver ACKs it, and bytes acknowledged locally ahead of the receiver.",
@@ -2657,13 +3092,13 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 61,
+            "y": 62,
             "w": 8,
             "h": 9
           }
         },
         {
-          "id": 33,
+          "id": 38,
           "type": "timeseries",
           "title": "Relay retransmissions",
           "description": "Relay segment retransmissions and SACK-driven retries.",
@@ -2735,13 +3170,13 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 70,
+            "y": 71,
             "w": 8,
             "h": 7
           }
         },
         {
-          "id": 34,
+          "id": 39,
           "type": "timeseries",
           "title": "Relay minimum RTT",
           "description": "Minimum RTT measured by the relay congestion controller.",
@@ -2804,13 +3239,13 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 70,
+            "y": 71,
             "w": 8,
             "h": 7
           }
         },
         {
-          "id": 35,
+          "id": 40,
           "type": "timeseries",
           "title": "Pacing gain",
           "description": "Relay pacing gain before path limits.",
@@ -2874,26 +3309,26 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 70,
+            "y": 71,
             "w": 8,
             "h": 7
           }
         },
         {
-          "id": 36,
+          "id": 41,
           "type": "row",
           "title": "Connections and control plane",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 77,
+            "y": 78,
             "w": 24,
             "h": 1
           },
           "panels": []
         },
         {
-          "id": 37,
+          "id": 42,
           "type": "timeseries",
           "title": "Dial attempts",
           "description": "Outbound connection attempts by result.",
@@ -2998,13 +3433,13 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 78,
+            "y": 79,
             "w": 6,
             "h": 7
           }
         },
         {
-          "id": 38,
+          "id": 43,
           "type": "timeseries",
           "title": "Reconnects and closes",
           "description": "Connection reconnect attempts by path and closes by reason.",
@@ -3078,13 +3513,13 @@ data:
           },
           "gridPos": {
             "x": 6,
-            "y": 78,
+            "y": 79,
             "w": 6,
             "h": 7
           }
         },
         {
-          "id": 39,
+          "id": 44,
           "type": "timeseries",
           "title": "Authentication",
           "description": "Peer authentication attempts by result and reason.",
@@ -3174,13 +3609,13 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 78,
+            "y": 79,
             "w": 6,
             "h": 7
           }
         },
         {
-          "id": 40,
+          "id": 45,
           "type": "timeseries",
           "title": "Control requests",
           "description": "Runtime control plane requests by operation and result.",
@@ -3245,7 +3680,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 78,
+            "y": 79,
             "w": 6,
             "h": 7
           }
