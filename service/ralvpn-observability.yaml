@@ -3023,7 +3023,7 @@ data:
           "id": 37,
           "type": "timeseries",
           "title": "Relay buffers",
-          "description": "Payload retained until the receiver ACKs it, and bytes acknowledged locally ahead of the receiver.",
+          "description": "Payload retained until the receiver ACKs it, bytes acknowledged locally ahead of the receiver, and the reserved bulk window ceiling.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3046,6 +3046,15 @@ data:
               "expr": "sum by (service.instance.id) (ralvpn.split.ack_lead{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
               "legendFormat": "ACK lead · {{service.instance.id}}",
               "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (service.instance.id) (ralvpn.split.window{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "legendFormat": "reserved window · {{service.instance.id}}",
+              "refId": "C"
             }
           ],
           "interval": "",
