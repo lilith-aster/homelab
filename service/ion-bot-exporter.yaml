@@ -14,6 +14,9 @@ metadata:
     app.kubernetes.io/name: ion-bot-exporter
 spec:
   replicas: 1
+  # Never run two pods at once: both would be scraped under the same fixed instance label.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: ion-bot-exporter
@@ -96,6 +99,13 @@ spec:
       interval: 30s
       scrapeTimeout: 10s
       honorTimestamps: true
+      # The data is identified by shard/room/role, not by the pod that served it:
+      # drop per-pod labels so a restart does not split every series.
+      relabelConfigs:
+        - action: labeldrop
+          regex: pod|container
+        - targetLabel: instance
+          replacement: ion-bot-exporter
 ---
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
