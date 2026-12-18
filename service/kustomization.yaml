@@ -11,6 +11,7 @@ resources:
   - dnsexporter.yaml
   - network-monitoring.yaml
   - ralvpn-observability.yaml
+  - ion-bot-exporter.yaml
   - sub2api.yaml
   - t3code.yaml
   - selfsync.yaml
