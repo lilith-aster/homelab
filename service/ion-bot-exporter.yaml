@@ -1680,7 +1680,7 @@ data:
           "gridPos": {
             "x": 0,
             "y": 45,
-            "w": 12,
+            "w": 8,
             "h": 6
           },
           "targets": [
@@ -1728,15 +1728,87 @@ data:
         {
           "id": 29,
           "type": "timeseries",
+          "title": "Hauler 满载道路占比",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 45,
+            "w": 8,
+            "h": 6
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_room_hauler_road_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "line+area"
+                }
+              },
+              "max": 1,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "transparent",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 0.8
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "满载搬运工踏上道路的步数占比（约 1000 步滑动平均）；样本 ≥ 200 且达到 80% 时新搬运工改为 2C1M"
+        },
+        {
+          "id": 30,
+          "type": "timeseries",
           "title": "行为样本数（creep·tick / 窗口）",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "gridPos": {
-            "x": 12,
+            "x": 16,
             "y": 45,
-            "w": 12,
+            "w": 8,
             "h": 6
           },
           "targets": [
@@ -1797,7 +1869,7 @@ data:
           }
         },
         {
-          "id": 30,
+          "id": 31,
           "type": "row",
           "title": "采集器",
           "collapsed": false,
@@ -1810,7 +1882,7 @@ data:
           "panels": []
         },
         {
-          "id": 31,
+          "id": 32,
           "type": "timeseries",
           "title": "拉取结果",
           "datasource": {
@@ -1863,7 +1935,7 @@ data:
           }
         },
         {
-          "id": 32,
+          "id": 33,
           "type": "timeseries",
           "title": "memory-segment 剩余配额",
           "datasource": {
