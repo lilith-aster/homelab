@@ -37,6 +37,11 @@ spec:
     vmsingle:
       spec:
         retentionPeriod: "12"
+        # Collapse samples that share a series and an exact millisecond timestamp.
+        # ion-bot-exporter exposes each ~80 s telemetry window with its publish time
+        # (honorTimestamps), so 30 s scrapes ingest the same sample two or three times.
+        extraArgs:
+          dedup.minScrapeInterval: 1ms
         storage:
           storageClassName: proxmox-nvram
           accessModes: [ReadWriteOnce]
