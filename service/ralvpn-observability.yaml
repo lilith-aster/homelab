@@ -2468,7 +2468,7 @@ data:
           "id": 28,
           "type": "timeseries",
           "title": "QUIC path MTU",
-          "description": "Current outer QUIC path maximum UDP payload size.",
+          "description": "Current outer QUIC path maximum UDP payload size, in bytes.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2487,7 +2487,8 @@ data:
           "interval": "",
           "fieldConfig": {
             "defaults": {
-              "unit": "bytes",
+              "unit": "none",
+              "decimals": 0,
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 1,
