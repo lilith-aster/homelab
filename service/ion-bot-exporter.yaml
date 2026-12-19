@@ -972,7 +972,8 @@ data:
                   "group": "A"
                 }
               },
-              "min": 0
+              "min": 0,
+              "max": 1
             },
             "overrides": []
           }
@@ -1579,13 +1580,154 @@ data:
           }
         },
         {
+          "id": 36,
+          "type": "row",
+          "title": "防御",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 44,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 37,
+          "type": "timeseries",
+          "title": "最弱墙 / Rampart 耐久",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_room_min_barrier_hits{shard=\"$shard\",room=~\"$room\"} >= 0",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "line"
+                }
+              },
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "transparent",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 10000
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "窗口内最弱的墙或 Rampart 的耐久。被攻击且低于 10,000（红线）时自动开启安全模式。"
+        },
+        {
+          "id": 38,
+          "type": "timeseries",
+          "title": "敌对 creep",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 45,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_room_hostiles{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "lineInterpolation": "stepAfter"
+              },
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "description": "窗口内最多同时出现在房间里的敌对 creep 数。"
+        },
+        {
           "id": 24,
           "type": "row",
           "title": "角色行为（窗口内 tick 占比）",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 44,
+            "y": 52,
             "w": 24,
             "h": 1
           },
@@ -1601,7 +1743,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 53,
             "w": 8,
             "h": 8
           },
@@ -1674,7 +1816,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 45,
+            "y": 53,
             "w": 8,
             "h": 8
           },
@@ -1756,7 +1898,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 45,
+            "y": 53,
             "w": 8,
             "h": 8
           },
@@ -1847,7 +1989,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 53,
+            "y": 61,
             "w": 8,
             "h": 6
           },
@@ -1903,7 +2045,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 53,
+            "y": 61,
             "w": 8,
             "h": 6
           },
@@ -1975,7 +2117,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 53,
+            "y": 61,
             "w": 8,
             "h": 6
           },
@@ -2043,7 +2185,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 59,
+            "y": 67,
             "w": 24,
             "h": 1
           },
@@ -2059,7 +2201,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 60,
+            "y": 68,
             "w": 12,
             "h": 6
           },
@@ -2112,7 +2254,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 60,
+            "y": 68,
             "w": 12,
             "h": 6
           },
