@@ -1093,13 +1093,181 @@ data:
           }
         },
         {
+          "id": 34,
+          "type": "timeseries",
+          "title": "分阶段 CPU（每 tick 平均，堆叠）",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_replace({__name__=~\"screeps_cpu_phases_.+_avg_used\",shard=\"$shard\"}, \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_avg_used\")",
+              "legendFormat": "{{phase}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_avg_used{shard=\"$shard\"}",
+              "legendFormat": "总计",
+              "refId": "B"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean",
+                "max"
+              ],
+              "sortBy": "Mean",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 30,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              },
+              "min": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "总计"
+                },
+                "properties": [
+                  {
+                    "id": "custom.stacking",
+                    "value": {
+                      "mode": "none",
+                      "group": "A"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        10,
+                        10
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "description": "各阶段 20 tick 窗口内的每 tick 平均 CPU，同一 tick 内多个房间的同一阶段先相加。堆叠后约等于总计（虚线）。"
+        },
+        {
+          "id": 35,
+          "type": "timeseries",
+          "title": "分阶段 CPU 峰值",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_replace({__name__=~\"screeps_cpu_phases_.+_max_used\",shard=\"$shard\"}, \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_max_used\")",
+              "legendFormat": "{{phase}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean",
+                "max"
+              ],
+              "sortBy": "Mean",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "description": "各阶段在 20 tick 窗口内的单 tick 最高 CPU。各阶段峰值可能出现在不同 tick，不能相加。"
+        },
+        {
           "id": 18,
           "type": "row",
           "title": "房间经济",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 20,
+            "y": 28,
             "w": 24,
             "h": 1
           },
@@ -1115,7 +1283,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 21,
+            "y": 29,
             "w": 8,
             "h": 8
           },
@@ -1177,7 +1345,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 21,
+            "y": 29,
             "w": 8,
             "h": 8
           },
@@ -1248,7 +1416,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 21,
+            "y": 29,
             "w": 8,
             "h": 8
           },
@@ -1312,7 +1480,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 29,
+            "y": 37,
             "w": 12,
             "h": 7
           },
@@ -1367,7 +1535,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 29,
+            "y": 37,
             "w": 12,
             "h": 7
           },
@@ -1417,7 +1585,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 36,
+            "y": 44,
             "w": 24,
             "h": 1
           },
@@ -1433,7 +1601,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 37,
+            "y": 45,
             "w": 8,
             "h": 8
           },
@@ -1506,7 +1674,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 37,
+            "y": 45,
             "w": 8,
             "h": 8
           },
@@ -1588,7 +1756,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 37,
+            "y": 45,
             "w": 8,
             "h": 8
           },
@@ -1679,7 +1847,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 53,
             "w": 8,
             "h": 6
           },
@@ -1735,7 +1903,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 45,
+            "y": 53,
             "w": 8,
             "h": 6
           },
@@ -1807,7 +1975,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 45,
+            "y": 53,
             "w": 8,
             "h": 6
           },
@@ -1875,7 +2043,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 51,
+            "y": 59,
             "w": 24,
             "h": 1
           },
@@ -1891,7 +2059,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 52,
+            "y": 60,
             "w": 12,
             "h": 6
           },
@@ -1944,7 +2112,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 52,
+            "y": 60,
             "w": 12,
             "h": 6
           },
