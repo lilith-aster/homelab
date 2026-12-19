@@ -1832,7 +1832,7 @@ data:
           "id": 19,
           "type": "timeseries",
           "title": "FEC recoveries",
-          "description": "Bodies reconstructed from repair frames and decoder retries, split by FEC class.",
+          "description": "Bodies reconstructed from repair frames, decoder retries, and useless repairs (late/unneeded), split by FEC class.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1855,6 +1855,15 @@ data:
               "expr": "sum by (service.instance.id, class) (rate(ralvpn.fec.decode_retries{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
               "legendFormat": "decode retries {{class}} · {{service.instance.id}}",
               "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (service.instance.id, class, reason) (rate(ralvpn.fec.repair_useless{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "useless {{reason}} · {{class}} · {{service.instance.id}}",
+              "refId": "C"
             }
           ],
           "interval": "",
