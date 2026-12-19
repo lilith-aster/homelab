@@ -1600,7 +1600,7 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "dtdurations",
-              "decimals": 0
+              "decimals": 1
             },
             "overrides": [
               {
