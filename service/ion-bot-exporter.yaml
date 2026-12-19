@@ -131,6 +131,16 @@ spec:
             summary: >-
               ion-bot on {{ $labels.shard }} has not published telemetry for
               {{ $value | humanizeDuration }} (bot stopped or crashing)
+        # hostile_streak counts consecutive 20-tick windows with a hostile creep in the room
+        # (game-side, reset by an empty window). Wall attack e-mails are switched off in game.
+        - alert: IonBotHostilesPresent
+          expr: max by (shard, room) (screeps_room_hostile_streak) >= 3
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              ion-bot room {{ $labels.room }} on {{ $labels.shard }} has had hostile creeps
+              for {{ $value }} consecutive telemetry windows
         - alert: IonBotExporterFailing
           expr: |
             time() - max by (shard) (screeps_exporter_last_success_timestamp_seconds) > 300
