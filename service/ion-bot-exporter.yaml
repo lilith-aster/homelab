@@ -1492,7 +1492,7 @@ data:
           "gridPos": {
             "x": 0,
             "y": 37,
-            "w": 12,
+            "w": 8,
             "h": 7
           },
           "targets": [
@@ -1534,6 +1534,108 @@ data:
               "min": 0
             },
             "overrides": []
+          }
+        },
+        {
+          "id": 39,
+          "type": "stat",
+          "title": "升级 ETA",
+          "description": "按最近 1 小时的升级速率估算到下一级的剩余时间与 tick 数。刚升级后 1 小时内速率为负，不显示。",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 37,
+            "w": 4,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "(screeps_room_rcl_progress_total{shard=\"$shard\",room=~\"$room\"} - screeps_room_rcl_progress{shard=\"$shard\",room=~\"$room\"}) / (deriv(screeps_room_rcl_progress{shard=\"$shard\",room=~\"$room\"}[1h]) > 0)",
+              "legendFormat": "{{room}} 时间",
+              "refId": "A",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "(screeps_room_rcl_progress_total{shard=\"$shard\",room=~\"$room\"} - screeps_room_rcl_progress{shard=\"$shard\",room=~\"$room\"}) / ((deriv(screeps_room_rcl_progress{shard=\"$shard\",room=~\"$room\"}[1h]) > 0) / on(shard) group_left deriv(screeps_tick{shard=\"$shard\"}[1h]))",
+              "legendFormat": "{{room}} tick",
+              "refId": "B",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "((deriv(screeps_room_rcl_progress{shard=\"$shard\",room=~\"$room\"}[1h]) > 0) / on(shard) group_left deriv(screeps_tick{shard=\"$shard\"}[1h]))",
+              "legendFormat": "{{room}} 速率/tick",
+              "refId": "C",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "orientation": "horizontal",
+            "textMode": "value_and_name",
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "dtdurations",
+              "decimals": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "B"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "none"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "C"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "none"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
           }
         },
         {
