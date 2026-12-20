@@ -32,8 +32,8 @@ spec:
           expr: |
             (
               clamp_min(
-                sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.skipped[5m]))
-                - sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.late[5m])),
+                sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.skipped{class!="uncoded"}[5m]))
+                - sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.late{class!="uncoded"}[5m])),
                 0
               )
               / (
@@ -501,7 +501,7 @@ data:
           "id": 6,
           "type": "stat",
           "title": "Residual loss",
-          "description": "Sequence positions skipped by the resequencer and never delivered late, relative to delivered units (5m). Alert threshold: 1%.",
+          "description": "Sequence positions of FEC-protected classes skipped by the resequencer and never delivered late (uncoded relay frames are excluded because the TCP relay retransmits them), relative to delivered units (5m). Alert threshold: 1%.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -512,7 +512,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "(clamp_min(sum(rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[5m])) - sum(rate(ralvpn.reseq.late{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[5m])), 0) / clamp_min(sum(rate(ralvpn.rx.units{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[5m])) + sum(rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[5m])), 1e-9)) or vector(0)",
+              "expr": "(clamp_min(sum(rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", class!=\"uncoded\"}[5m])) - sum(rate(ralvpn.reseq.late{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", class!=\"uncoded\"}[5m])), 0) / clamp_min(sum(rate(ralvpn.rx.units{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[5m])) + sum(rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[5m])), 1e-9)) or vector(0)",
               "legendFormat": "",
               "refId": "A"
             }
@@ -1930,7 +1930,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "clamp_min(sum by (service.instance.id) (rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])) - sum by (service.instance.id) (rate(ralvpn.reseq.late{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])), 0) / clamp_min(sum by (service.instance.id) (rate(ralvpn.rx.units{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])) + sum by (service.instance.id) (rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])), 1e-9)",
+              "expr": "clamp_min(sum by (service.instance.id) (rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", class!=\"uncoded\"}[$__rate_interval])) - sum by (service.instance.id) (rate(ralvpn.reseq.late{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", class!=\"uncoded\"}[$__rate_interval])), 0) / clamp_min(sum by (service.instance.id) (rate(ralvpn.rx.units{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])) + sum by (service.instance.id) (rate(ralvpn.reseq.skipped{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval])), 1e-9)",
               "legendFormat": "{{service.instance.id}}",
               "refId": "A"
             }
