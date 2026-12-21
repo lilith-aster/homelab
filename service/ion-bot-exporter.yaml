@@ -1154,9 +1154,27 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "label_replace({__name__=~\"screeps_cpu_phases_.+_avg_used\",shard=\"$shard\"}, \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_avg_used\")",
-              "legendFormat": "{{phase}}",
+              "expr": "screeps_cpu_phases_intents_avg_used{shard=\"$shard\"}",
+              "legendFormat": "intents",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_replace({__name__=~\"screeps_cpu_phases_.+_avg_used\",__name__!~\"screeps_cpu_phases_(intents|setup)_avg_used\",shard=\"$shard\"}, \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_avg_used\")",
+              "legendFormat": "{{phase}}",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_phases_setup_avg_used{shard=\"$shard\"}",
+              "legendFormat": "setup",
+              "refId": "C"
             },
             {
               "datasource": {
@@ -1165,7 +1183,7 @@ data:
               },
               "expr": "screeps_cpu_avg_used{shard=\"$shard\"}",
               "legendFormat": "总计",
-              "refId": "B"
+              "refId": "D"
             }
           ],
           "options": {
@@ -1239,7 +1257,7 @@ data:
               }
             ]
           },
-          "description": "各阶段 20 tick 窗口内的每 tick 平均 CPU，同一 tick 内多个房间的同一阶段先相加。堆叠后约等于总计（虚线）。"
+          "description": "各阶段 20 tick 窗口内的每 tick 平均 CPU，同一 tick 内多个房间的同一阶段先相加。固定 intents 在最底层、setup 在最顶层；堆叠后约等于总计（虚线）。"
         },
         {
           "id": 35,
