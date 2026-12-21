@@ -226,6 +226,28 @@ data:
               "text": "All",
               "value": "$__all"
             }
+          },
+          {
+            "name": "remote_room",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "label": "Remote Room",
+            "query": {
+              "query": "label_values(screeps_remote_status{shard=\"$shard\"}, room)",
+              "refId": "remote_room"
+            },
+            "definition": "label_values(screeps_remote_status{shard=\"$shard\"}, room)",
+            "refresh": 2,
+            "sort": 1,
+            "multi": true,
+            "includeAll": true,
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            }
           }
         ]
       },
@@ -2300,13 +2322,620 @@ data:
           }
         },
         {
+          "id": 40,
+          "type": "row",
+          "title": "外矿",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 67,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 41,
+          "type": "stat",
+          "title": "外矿状态",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 68,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_status{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value_and_name"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "正常",
+                      "color": "green",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "敌对暂停",
+                      "color": "orange",
+                      "index": 1
+                    },
+                    "2": {
+                      "text": "核心暂停",
+                      "color": "red",
+                      "index": 2
+                    },
+                    "3": {
+                      "text": "无基地",
+                      "color": "yellow",
+                      "index": 3
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 2
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "0=正常，1=敌对暂停，2=入侵者核心暂停，3=无可用基地或不可达"
+        },
+        {
+          "id": 42,
+          "type": "stat",
+          "title": "外矿在线率（当前窗口）",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 68,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "avg_over_time(screeps_remote_active{shard=\"$shard\",room=~\"$remote_room\"}[$__range])",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value_and_name"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.53
+                  },
+                  {
+                    "color": "green",
+                    "value": 0.8
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "当前时间范围内正常开采的窗口占比；≥ 80% 适合上控制器预定（单矿盈亏平衡线约 53.4%）"
+        },
+        {
+          "id": 43,
+          "type": "stat",
+          "title": "入侵者核心",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 68,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_invader_core{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value_and_name"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "无",
+                      "color": "green",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "有核心",
+                      "color": "red",
+                      "index": 1
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "存在入侵者核心或 Invader 控制器预定时为 1（触发 IonBotRemoteInvaderCore 告警）"
+        },
+        {
+          "id": 44,
+          "type": "stat",
+          "title": "外矿 Creeps",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 68,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (room) (screeps_remote_creeps{shard=\"$shard\",room=~\"$remote_room\"})",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "area",
+            "textMode": "value_and_name"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 45,
+          "type": "timeseries",
+          "title": "外矿状态时间线",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 72,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_status{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "lineInterpolation": "stepAfter",
+                "fillOpacity": 15,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "min": 0,
+              "max": 3,
+              "decimals": 0,
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "正常",
+                      "color": "green",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "敌对暂停",
+                      "color": "orange",
+                      "index": 1
+                    },
+                    "2": {
+                      "text": "核心暂停",
+                      "color": "red",
+                      "index": 2
+                    },
+                    "3": {
+                      "text": "无基地",
+                      "color": "yellow",
+                      "index": 3
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "description": "0=正常，1=敌对暂停，2=核心暂停，3=无基地"
+        },
+        {
+          "id": 46,
+          "type": "timeseries",
+          "title": "外矿暂停倒计时（tick）",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 72,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_hostile_remaining_ticks{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}} 敌对冷却",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_core_remaining_ticks{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}} 核心坍塌",
+              "refId": "B"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "lineInterpolation": "linear",
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 47,
+          "type": "timeseries",
+          "title": "外矿敌对 creep",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 79,
+            "w": 8,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_hostiles{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "lineInterpolation": "linear",
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "description": "窗口内最多同时出现的敌对 creep 数"
+        },
+        {
+          "id": 48,
+          "type": "timeseries",
+          "title": "外矿地面能量",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 79,
+            "w": 8,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_dropped_energy{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "lineInterpolation": "linear",
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 49,
+          "type": "timeseries",
+          "title": "外矿 Creeps",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 79,
+            "w": 8,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_remote_creeps{shard=\"$shard\",room=~\"$remote_room\"}",
+              "legendFormat": "{{room}} {{role}}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "lineInterpolation": "linear",
+                "fillOpacity": 30,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              },
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          }
+        },
+        {
           "id": 31,
           "type": "row",
           "title": "采集器",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 67,
+            "y": 86,
             "w": 24,
             "h": 1
           },
@@ -2322,7 +2951,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 68,
+            "y": 87,
             "w": 12,
             "h": 6
           },
@@ -2375,7 +3004,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 68,
+            "y": 87,
             "w": 12,
             "h": 6
           },
