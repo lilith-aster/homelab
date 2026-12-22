@@ -3839,13 +3839,249 @@ data:
           }
         },
         {
+          "id": 51,
+          "type": "timeseries",
+          "title": "Egress relay decisions",
+          "description": "TCP connections opened by local hosts per minute: carried by the egress relay or bypassed, by reason, and flows that it gave up before the connection ended.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (decision, reason) (increase(ralvpn.egress.flows{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__interval])) > 0",
+              "legendFormat": "{{decision}} · {{reason}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (reason) (increase(ralvpn.egress.released{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__interval])) > 0",
+              "legendFormat": "released · {{reason}}",
+              "refId": "B"
+            }
+          ],
+          "interval": "1m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "bars",
+                "lineWidth": 1,
+                "fillOpacity": 70,
+                "gradientMode": "none",
+                "showPoints": "never",
+                "spanNulls": 60000,
+                "lineInterpolation": "linear",
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "barAlignment": 0,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                },
+                "axisSoftMin": 0
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "decimals": 0,
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 91,
+            "w": 8,
+            "h": 8
+          }
+        },
+        {
+          "id": 52,
+          "type": "timeseries",
+          "title": "Egress relay buffers",
+          "description": "Payload that local receivers have not acknowledged yet, and the receive windows reserved for the distant senders.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (service.instance.id) (ralvpn.egress.buffered{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "legendFormat": "buffered · {{service.instance.id}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (service.instance.id) (ralvpn.egress.window{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"})",
+              "legendFormat": "reserved window · {{service.instance.id}}",
+              "refId": "B"
+            }
+          ],
+          "interval": "",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "spanNulls": 60000,
+                "lineInterpolation": "linear",
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "barAlignment": 0,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                },
+                "axisSoftMin": 0
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 91,
+            "w": 8,
+            "h": 8
+          }
+        },
+        {
+          "id": 53,
+          "type": "timeseries",
+          "title": "Egress relay delivery",
+          "description": "Payload rate towards local receivers and its retransmitted part. A high share of retransmissions indicates loss or congestion in the local network.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "8 * sum by (service.instance.id) (rate(ralvpn.egress.tx_bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "sent · {{service.instance.id}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "8 * sum by (service.instance.id) (rate(ralvpn.egress.retx_bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\"}[$__rate_interval]))",
+              "legendFormat": "retransmitted · {{service.instance.id}}",
+              "refId": "B"
+            }
+          ],
+          "interval": "",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "spanNulls": 60000,
+                "lineInterpolation": "linear",
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "barAlignment": 0,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                },
+                "axisSoftMin": 0
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 91,
+            "w": 8,
+            "h": 8
+          }
+        },
+        {
           "id": 41,
           "type": "row",
           "title": "Connections and control plane",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 91,
+            "y": 99,
             "w": 24,
             "h": 1
           },
@@ -3957,7 +4193,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 92,
+            "y": 100,
             "w": 6,
             "h": 7
           }
@@ -4037,7 +4273,7 @@ data:
           },
           "gridPos": {
             "x": 6,
-            "y": 92,
+            "y": 100,
             "w": 6,
             "h": 7
           }
@@ -4133,7 +4369,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 92,
+            "y": 100,
             "w": 6,
             "h": 7
           }
@@ -4204,7 +4440,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 92,
+            "y": 100,
             "w": 6,
             "h": 7
           }
@@ -4216,7 +4452,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 99,
+            "y": 107,
             "w": 24,
             "h": 1
           },
@@ -4286,7 +4522,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 100,
+            "y": 108,
             "w": 8,
             "h": 7
           }
@@ -4383,7 +4619,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 100,
+            "y": 108,
             "w": 8,
             "h": 7
           }
@@ -4453,7 +4689,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 100,
+            "y": 108,
             "w": 8,
             "h": 7
           }
