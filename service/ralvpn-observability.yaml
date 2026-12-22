@@ -45,7 +45,9 @@ spec:
               )
             ) > 0.01
             and sum by (host.name, service.instance.id, peer, class) (rate(ralvpn.rx.units{class=~"default|maximum|low_latency"}[5m])) > 10
-          for: 5m
+          # A single loss spike keeps the 5-minute rates above the threshold for about 5 minutes, so
+          # the hold time must be clearly longer than the rate window.
+          for: 10m
           labels:
             severity: warning
           annotations:
