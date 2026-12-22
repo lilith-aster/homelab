@@ -29,25 +29,28 @@ spec:
               All ralvpn paths down on {{ index $labels "host.name" }}
               ({{ index $labels "service.instance.id" }}, peer {{ $labels.peer }})
         - alert: RalvpnResidualLossHigh
+          # Evaluated per class. The minimum class has little FEC protection, so its residual loss is
+          # expected, and an aggregate over all classes would inherit it. Uncoded units are relay
+          # frames, which the TCP relay retransmits.
           expr: |
             (
               clamp_min(
-                sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.skipped{class!="uncoded"}[5m]))
-                - sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.late{class!="uncoded"}[5m])),
+                sum by (host.name, service.instance.id, peer, class) (rate(ralvpn.reseq.skipped{class=~"default|maximum|low_latency"}[5m]))
+                - sum by (host.name, service.instance.id, peer, class) (rate(ralvpn.reseq.late{class=~"default|maximum|low_latency"}[5m])),
                 0
               )
               / (
-                sum by (host.name, service.instance.id, peer) (rate(ralvpn.rx.units{class!="uncoded"}[5m]))
-                + sum by (host.name, service.instance.id, peer) (rate(ralvpn.reseq.skipped{class!="uncoded"}[5m]))
+                sum by (host.name, service.instance.id, peer, class) (rate(ralvpn.rx.units{class=~"default|maximum|low_latency"}[5m]))
+                + sum by (host.name, service.instance.id, peer, class) (rate(ralvpn.reseq.skipped{class=~"default|maximum|low_latency"}[5m]))
               )
             ) > 0.01
-            and sum by (host.name, service.instance.id, peer) (rate(ralvpn.rx.units{class!="uncoded"}[5m])) > 10
+            and sum by (host.name, service.instance.id, peer, class) (rate(ralvpn.rx.units{class=~"default|maximum|low_latency"}[5m])) > 10
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: >-
-              ralvpn residual loss {{ $value | humanizePercentage }} on {{ index $labels "host.name" }}
+              ralvpn {{ $labels.class }} residual loss {{ $value | humanizePercentage }} on {{ index $labels "host.name" }}
               ({{ index $labels "service.instance.id" }}, peer {{ $labels.peer }})
         - alert: RalvpnAuthFailuresBurst
           expr: |
