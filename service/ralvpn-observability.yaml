@@ -112,10 +112,10 @@ data:
               "uid": "prometheus"
             },
             "query": {
-              "query": "label_values(ralvpn.sessions, service.instance.id)",
+              "query": "query_result(group by (service.instance.id) (last_over_time(ralvpn.sessions[$__range])))",
               "refId": "StandardVariableQuery"
             },
-            "definition": "label_values(ralvpn.sessions, service.instance.id)",
+            "definition": "query_result(group by (service.instance.id) (last_over_time(ralvpn.sessions[$__range])))",
             "includeAll": true,
             "multi": true,
             "allValue": ".+",
@@ -124,7 +124,8 @@ data:
               "value": "$__all"
             },
             "refresh": 2,
-            "sort": 1
+            "sort": 1,
+            "regex": "/=\"([^\"]+)\"/"
           },
           {
             "name": "host",
@@ -135,10 +136,10 @@ data:
               "uid": "prometheus"
             },
             "query": {
-              "query": "label_values(ralvpn.sessions{service.instance.id=~\"$instance\"}, host.name)",
+              "query": "query_result(group by (host.name) (last_over_time(ralvpn.sessions{service.instance.id=~\"$instance\"}[$__range])))",
               "refId": "StandardVariableQuery"
             },
-            "definition": "label_values(ralvpn.sessions{service.instance.id=~\"$instance\"}, host.name)",
+            "definition": "query_result(group by (host.name) (last_over_time(ralvpn.sessions{service.instance.id=~\"$instance\"}[$__range])))",
             "includeAll": true,
             "multi": true,
             "allValue": ".+",
@@ -147,7 +148,8 @@ data:
               "value": "$__all"
             },
             "refresh": 2,
-            "sort": 1
+            "sort": 1,
+            "regex": "/=\"([^\"]+)\"/"
           },
           {
             "name": "peer",
@@ -158,10 +160,10 @@ data:
               "uid": "prometheus"
             },
             "query": {
-              "query": "label_values(ralvpn.sessions{service.instance.id=~\"$instance\", host.name=~\"$host\"}, peer)",
+              "query": "query_result(group by (peer) (last_over_time(ralvpn.sessions{service.instance.id=~\"$instance\", host.name=~\"$host\"}[$__range])))",
               "refId": "StandardVariableQuery"
             },
-            "definition": "label_values(ralvpn.sessions{service.instance.id=~\"$instance\", host.name=~\"$host\"}, peer)",
+            "definition": "query_result(group by (peer) (last_over_time(ralvpn.sessions{service.instance.id=~\"$instance\", host.name=~\"$host\"}[$__range])))",
             "includeAll": true,
             "multi": true,
             "allValue": ".+",
@@ -170,7 +172,8 @@ data:
               "value": "$__all"
             },
             "refresh": 2,
-            "sort": 1
+            "sort": 1,
+            "regex": "/=\"([^\"]+)\"/"
           }
         ]
       },
@@ -1762,6 +1765,468 @@ data:
           }
         },
         {
+          "id": 50,
+          "type": "timeseries",
+          "title": "Sent traffic by class · $instance",
+          "description": "Frame bytes sent by this endpoint, stacked, so the top edge is its total send rate. Dashed areas are FEC repair, in the color of the class they protect: their height is the absolute FEC overhead. Relay frames are sent without FEC and retransmitted by the relay. The receive direction is the chart of the other endpoint. Excludes QUIC, UDP and IP headers. A series appears once it has sent something within the dashboard time range.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"low_latency\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"low_latency\"}[$__range])) > 0",
+              "legendFormat": "low_latency · data",
+              "refId": "data_low_latency"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"low_latency\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"low_latency\"}[$__range])) > 0",
+              "legendFormat": "low_latency · FEC repair",
+              "refId": "repair_low_latency"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"default\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"default\"}[$__range])) > 0",
+              "legendFormat": "default · data",
+              "refId": "data_default"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"default\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"default\"}[$__range])) > 0",
+              "legendFormat": "default · FEC repair",
+              "refId": "repair_default"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"maximum\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"maximum\"}[$__range])) > 0",
+              "legendFormat": "maximum · data",
+              "refId": "data_maximum"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"maximum\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"maximum\"}[$__range])) > 0",
+              "legendFormat": "maximum · FEC repair",
+              "refId": "repair_maximum"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"minimum\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"minimum\"}[$__range])) > 0",
+              "legendFormat": "minimum · data",
+              "refId": "data_minimum"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"minimum\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"repair\", class=\"minimum\"}[$__range])) > 0",
+              "legendFormat": "minimum · FEC repair",
+              "refId": "repair_minimum"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"uncoded\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"data\", class=\"uncoded\"}[$__range])) > 0",
+              "legendFormat": "relay · no FEC",
+              "refId": "relay"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"probe_fill\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"probe_fill\"}[$__range])) > 0",
+              "legendFormat": "capacity probe fill",
+              "refId": "probe_fill"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"control\"}[$__rate_interval])) * 8 and sum(increase(ralvpn.tx.bytes{service.instance.id=~\"$instance\", host.name=~\"$host\", peer=~\"$peer\", kind=\"control\"}[$__range])) > 0",
+              "legendFormat": "control",
+              "refId": "control"
+            }
+          ],
+          "interval": "",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "gradientMode": "none",
+                "showPoints": "never",
+                "spanNulls": 60000,
+                "lineInterpolation": "linear",
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "barAlignment": 0,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                },
+                "axisSoftMin": 0
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "data_low_latency"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "solid"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 15
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "repair_low_latency"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 55
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "data_default"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "solid"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 15
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "repair_default"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 55
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "data_maximum"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#00a888"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "solid"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 15
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "repair_maximum"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#00a888"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 55
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "data_minimum"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d28e05"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "solid"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 15
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "repair_minimum"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d28e05"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 55
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "relay"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e24d8b"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "solid"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 15
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "probe_fill"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#9887ef"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 55
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "control"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8e8e8e"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "solid"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 15
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "mean",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 38,
+            "w": 12,
+            "h": 13
+          },
+          "repeat": "instance",
+          "repeatDirection": "h",
+          "maxPerRow": 2
+        },
+        {
           "id": 18,
           "type": "timeseries",
           "title": "FEC repair overhead",
@@ -1826,7 +2291,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 38,
+            "y": 51,
             "w": 8,
             "h": 7
           }
@@ -1913,7 +2378,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 38,
+            "y": 51,
             "w": 8,
             "h": 7
           }
@@ -2006,7 +2471,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 38,
+            "y": 51,
             "w": 8,
             "h": 7
           }
@@ -2084,7 +2549,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 58,
             "w": 8,
             "h": 7
           }
@@ -2181,7 +2646,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 45,
+            "y": 58,
             "w": 8,
             "h": 7
           }
@@ -2251,7 +2716,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 45,
+            "y": 58,
             "w": 8,
             "h": 7
           }
@@ -2263,7 +2728,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 52,
+            "y": 65,
             "w": 24,
             "h": 1
           },
@@ -2342,7 +2807,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 53,
+            "y": 66,
             "w": 6,
             "h": 7
           }
@@ -2420,7 +2885,7 @@ data:
           },
           "gridPos": {
             "x": 6,
-            "y": 53,
+            "y": 66,
             "w": 6,
             "h": 7
           }
@@ -2507,7 +2972,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 53,
+            "y": 66,
             "w": 6,
             "h": 7
           }
@@ -2577,7 +3042,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 53,
+            "y": 66,
             "w": 6,
             "h": 7
           }
@@ -2589,7 +3054,7 @@ data:
           "collapsed": true,
           "gridPos": {
             "x": 0,
-            "y": 60,
+            "y": 73,
             "w": 24,
             "h": 1
           },
@@ -2658,7 +3123,7 @@ data:
               },
               "gridPos": {
                 "x": 0,
-                "y": 61,
+                "y": 74,
                 "w": 6,
                 "h": 7
               }
@@ -2728,7 +3193,7 @@ data:
               },
               "gridPos": {
                 "x": 6,
-                "y": 61,
+                "y": 74,
                 "w": 6,
                 "h": 7
               }
@@ -2797,7 +3262,7 @@ data:
               },
               "gridPos": {
                 "x": 12,
-                "y": 61,
+                "y": 74,
                 "w": 6,
                 "h": 7
               }
@@ -2866,7 +3331,7 @@ data:
               },
               "gridPos": {
                 "x": 18,
-                "y": 61,
+                "y": 74,
                 "w": 6,
                 "h": 7
               }
@@ -2880,7 +3345,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 61,
+            "y": 74,
             "w": 24,
             "h": 1
           },
@@ -2952,7 +3417,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 62,
+            "y": 75,
             "w": 8,
             "h": 9
           }
@@ -3062,7 +3527,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 62,
+            "y": 75,
             "w": 8,
             "h": 9
           }
@@ -3149,7 +3614,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 62,
+            "y": 75,
             "w": 8,
             "h": 9
           }
@@ -3227,7 +3692,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 71,
+            "y": 84,
             "w": 8,
             "h": 7
           }
@@ -3296,7 +3761,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 71,
+            "y": 84,
             "w": 8,
             "h": 7
           }
@@ -3366,7 +3831,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 71,
+            "y": 84,
             "w": 8,
             "h": 7
           }
@@ -3378,7 +3843,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 78,
+            "y": 91,
             "w": 24,
             "h": 1
           },
@@ -3490,7 +3955,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 79,
+            "y": 92,
             "w": 6,
             "h": 7
           }
@@ -3570,7 +4035,7 @@ data:
           },
           "gridPos": {
             "x": 6,
-            "y": 79,
+            "y": 92,
             "w": 6,
             "h": 7
           }
@@ -3666,7 +4131,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 79,
+            "y": 92,
             "w": 6,
             "h": 7
           }
@@ -3737,7 +4202,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 79,
+            "y": 92,
             "w": 6,
             "h": 7
           }
@@ -3749,7 +4214,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 86,
+            "y": 99,
             "w": 24,
             "h": 1
           },
@@ -3819,7 +4284,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 87,
+            "y": 100,
             "w": 8,
             "h": 7
           }
@@ -3916,7 +4381,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 87,
+            "y": 100,
             "w": 8,
             "h": 7
           }
@@ -3986,7 +4451,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 87,
+            "y": 100,
             "w": 8,
             "h": 7
           }
