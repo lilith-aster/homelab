@@ -1321,13 +1321,274 @@ data:
           "description": "各阶段在 20 tick 窗口内的单 tick 最高 CPU。各阶段峰值可能出现在不同 tick，不能相加。"
         },
         {
+          "id": 50,
+          "type": "timeseries",
+          "title": "Intent vs 非 Intent CPU（每 tick 平均，堆叠）",
+          "description": "总 CPU 拆分为成功意图估算（成功数 × 0.2）与非 Intent 消耗（总耗 − Intent 估算，含 JS/寻路/内核）。",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}",
+              "legendFormat": "Intent（估算）",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_avg_non_intent_used{shard=\"$shard\"}",
+              "legendFormat": "非 Intent（JS/寻路）",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_avg_used{shard=\"$shard\"}",
+              "legendFormat": "总计",
+              "refId": "C"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_limit{shard=\"$shard\"}",
+              "legendFormat": "上限",
+              "refId": "D"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean",
+                "max"
+              ],
+              "sortBy": "Mean",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 35,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "总计"
+                },
+                "properties": [
+                  {
+                    "id": "custom.stacking",
+                    "value": {
+                      "mode": "none",
+                      "group": "A"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        10,
+                        10
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "上限"
+                },
+                "properties": [
+                  {
+                    "id": "custom.stacking",
+                    "value": {
+                      "mode": "none",
+                      "group": "A"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dot",
+                      "dash": [
+                        4,
+                        4
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 51,
+          "type": "timeseries",
+          "title": "Intent 分类 CPU（每 tick 平均，堆叠）",
+          "description": "按固定 6 类（move / work / io / combat / structure / other）展开的成功意图估算 CPU（成功数 × 0.2）。",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_replace({__name__=~\"screeps_intents_by_category_.+_avg_est_cpu\",shard=\"$shard\"}, \"category\", \"$1\", \"__name__\", \"screeps_intents_by_category_(.+)_avg_est_cpu\")",
+              "legendFormat": "{{category}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}",
+              "legendFormat": "总计",
+              "refId": "B"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean",
+                "max"
+              ],
+              "sortBy": "Mean",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 35,
+                "showPoints": "never",
+                "spanNulls": 300000,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "总计"
+                },
+                "properties": [
+                  {
+                    "id": "custom.stacking",
+                    "value": {
+                      "mode": "none",
+                      "group": "A"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        10,
+                        10
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
           "id": 18,
           "type": "row",
           "title": "房间经济",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 28,
+            "y": 36,
             "w": 24,
             "h": 1
           },
@@ -1343,7 +1604,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 29,
+            "y": 37,
             "w": 8,
             "h": 8
           },
@@ -1405,7 +1666,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 29,
+            "y": 37,
             "w": 8,
             "h": 8
           },
@@ -1476,7 +1737,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 29,
+            "y": 37,
             "w": 8,
             "h": 8
           },
@@ -1540,7 +1801,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 37,
+            "y": 45,
             "w": 8,
             "h": 7
           },
@@ -1596,7 +1857,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 37,
+            "y": 45,
             "w": 4,
             "h": 7
           },
@@ -1697,7 +1958,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 37,
+            "y": 45,
             "w": 12,
             "h": 7
           },
@@ -1747,7 +2008,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 44,
+            "y": 52,
             "w": 24,
             "h": 1
           },
@@ -1763,7 +2024,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 53,
             "w": 12,
             "h": 7
           },
@@ -1834,7 +2095,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 45,
+            "y": 53,
             "w": 12,
             "h": 7
           },
@@ -1888,7 +2149,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 52,
+            "y": 60,
             "w": 24,
             "h": 1
           },
@@ -1904,7 +2165,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 53,
+            "y": 61,
             "w": 8,
             "h": 8
           },
@@ -1977,7 +2238,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 53,
+            "y": 61,
             "w": 8,
             "h": 8
           },
@@ -2059,7 +2320,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 53,
+            "y": 61,
             "w": 8,
             "h": 8
           },
@@ -2150,7 +2411,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 61,
+            "y": 69,
             "w": 8,
             "h": 6
           },
@@ -2206,7 +2467,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 61,
+            "y": 69,
             "w": 8,
             "h": 6
           },
@@ -2278,7 +2539,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 61,
+            "y": 69,
             "w": 8,
             "h": 6
           },
@@ -2346,7 +2607,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 67,
+            "y": 75,
             "w": 24,
             "h": 1
           },
@@ -2362,7 +2623,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 68,
+            "y": 76,
             "w": 6,
             "h": 4
           },
@@ -2453,7 +2714,7 @@ data:
           },
           "gridPos": {
             "x": 6,
-            "y": 68,
+            "y": 76,
             "w": 6,
             "h": 4
           },
@@ -2514,7 +2775,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 68,
+            "y": 76,
             "w": 6,
             "h": 4
           },
@@ -2587,7 +2848,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 68,
+            "y": 76,
             "w": 6,
             "h": 4
           },
@@ -2638,7 +2899,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 72,
+            "y": 80,
             "w": 12,
             "h": 7
           },
@@ -2723,7 +2984,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 72,
+            "y": 80,
             "w": 12,
             "h": 7
           },
@@ -2788,7 +3049,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 79,
+            "y": 87,
             "w": 8,
             "h": 7
           },
@@ -2845,7 +3106,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 79,
+            "y": 87,
             "w": 8,
             "h": 7
           },
@@ -2900,7 +3161,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 79,
+            "y": 87,
             "w": 8,
             "h": 7
           },
@@ -2953,7 +3214,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 86,
+            "y": 94,
             "w": 24,
             "h": 1
           },
@@ -2969,7 +3230,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 87,
+            "y": 95,
             "w": 12,
             "h": 6
           },
@@ -3022,7 +3283,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 87,
+            "y": 95,
             "w": 12,
             "h": 6
           },
