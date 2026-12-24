@@ -2004,7 +2004,7 @@ data:
         {
           "id": 52,
           "type": "timeseries",
-          "title": "Link 利用率与阻塞",
+          "title": "Link 利用率与降格发包",
           "gridPos": {
             "h": 7,
             "w": 12,
@@ -2044,40 +2044,40 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "screeps_room_links_sender_fill_avg{shard=\"$shard\",room=~\"$room\"}",
-              "legendFormat": "{{room}} 发送端填充率"
+              "expr": "screeps_room_links_packet_fill_avg{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 单包利用率"
             },
             {
               "refId": "B",
-              "expr": "screeps_room_links_hub_fill_avg{shard=\"$shard\",room=~\"$room\"}",
-              "legendFormat": "{{room}} 枢纽填充率"
+              "expr": "screeps_room_links_partial_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 降格发包比例"
             },
             {
               "refId": "C",
+              "expr": "screeps_room_links_hub_non_empty_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 枢纽非空占比"
+            },
+            {
+              "refId": "D",
               "expr": "screeps_room_links_sender_blocked_ratio{shard=\"$shard\",room=~\"$room\"}",
               "legendFormat": "{{room}} 发送端阻塞率"
             },
             {
-              "refId": "D",
+              "refId": "E",
               "expr": "screeps_room_links_sender_cooldown_ratio{shard=\"$shard\",room=~\"$room\"}",
               "legendFormat": "{{room}} 发送端冷却占比"
             },
             {
-              "refId": "E",
+              "refId": "F",
               "expr": "screeps_room_links_hub_full_ratio{shard=\"$shard\",room=~\"$room\"}",
               "legendFormat": "{{room}} 枢纽满载率"
-            },
-            {
-              "refId": "F",
-              "expr": "screeps_room_links_upgrade_fill_avg{shard=\"$shard\",room=~\"$room\"}",
-              "legendFormat": "{{room}} 升级端填充率"
             }
           ]
         },
         {
           "id": 53,
           "type": "timeseries",
-          "title": "Link 平均能量",
+          "title": "Link 单包与残留能量",
           "gridPos": {
             "h": 7,
             "w": 12,
@@ -2117,16 +2117,26 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "screeps_room_links_sender_energy_avg{shard=\"$shard\",room=~\"$room\"}",
-              "legendFormat": "{{room}} 发送端均能"
+              "expr": "screeps_room_links_packet_energy_avg{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 单包均能"
             },
             {
               "refId": "B",
+              "expr": "screeps_room_links_receiver_leftover_avg{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 发包时接收端残留"
+            },
+            {
+              "refId": "C",
               "expr": "screeps_room_links_hub_energy_avg{shard=\"$shard\",room=~\"$room\"}",
               "legendFormat": "{{room}} 枢纽均能"
             },
             {
-              "refId": "C",
+              "refId": "D",
+              "expr": "screeps_room_links_sender_energy_avg{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 发送端均能"
+            },
+            {
+              "refId": "E",
               "expr": "screeps_room_links_upgrade_energy_avg{shard=\"$shard\",room=~\"$room\"}",
               "legendFormat": "{{room}} 升级端均能"
             }
