@@ -100,12 +100,15 @@ def regen() -> None:
         "      - index.html",
     ]
     for page in pages:
+        page_files = sorted(
+            f.name for f in (WWW / page).iterdir() if f.is_file()
+        )
         lines += [
             f"  - name: www-page-{page.lower()}",
             "    namespace: service",
             "    files:",
-            f"      - index.html={page}/index.html",
         ]
+        lines += [f"      - {name}={page}/{name}" for name in page_files]
     lines += ["  - name: www-assets", "    namespace: service", "    files:"]
     lines += [f"      - assets/{a}" for a in assets]
     (WWW / "kustomization.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")

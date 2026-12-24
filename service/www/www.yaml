@@ -55,6 +55,9 @@ spec:
             - name: page-paperclip520
               mountPath: /srv/PAPERCLIP520
               readOnly: true
+            - name: page-free-link
+              mountPath: /srv/free-link
+              readOnly: true
             - name: assets
               mountPath: /srv/assets
               readOnly: true
@@ -70,6 +73,9 @@ spec:
         - name: page-paperclip520
           configMap:
             name: www-page-paperclip520
+        - name: page-free-link
+          configMap:
+            name: www-page-free-link
         - name: assets
           configMap:
             name: www-assets

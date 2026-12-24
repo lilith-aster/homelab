@@ -16,6 +16,13 @@ configMapGenerator:
     namespace: service
     files:
       - index.html=PAPERCLIP520/index.html
+  - name: www-page-free-link
+    namespace: service
+    files:
+      - free-connectivity-initiative.md=free-link/free-connectivity-initiative.md
+      - free-connectivity-initiative.zh.md=free-link/free-connectivity-initiative.zh.md
+      - free-link.license=free-link/free-link.license
+      - index.html=free-link/index.html
   - name: www-assets
     namespace: service
     files:
