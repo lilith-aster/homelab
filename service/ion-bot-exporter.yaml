@@ -2143,13 +2143,141 @@ data:
           ]
         },
         {
+          "id": 54,
+          "type": "timeseries",
+          "title": "预测调度队列（Spawn 500t）",
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 59
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "stepAfter",
+                "lineWidth": 1.5,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "screeps_room_scheduler_queued_slots{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 总槽位"
+            },
+            {
+              "refId": "B",
+              "expr": "screeps_room_scheduler_t0_slots{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} T0 灾难"
+            },
+            {
+              "refId": "C",
+              "expr": "screeps_room_scheduler_t1_slots{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} T1 接班/防御/预订"
+            },
+            {
+              "refId": "D",
+              "expr": "screeps_room_scheduler_t2_slots{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} T2 常规任务"
+            },
+            {
+              "refId": "E",
+              "expr": "screeps_room_scheduler_reserve_slots{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 外矿预订槽位"
+            }
+          ]
+        },
+        {
+          "id": 55,
+          "type": "timeseries",
+          "title": "预测调度事件与裕度（tick）",
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 59
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "stepAfter",
+                "lineWidth": 1.5,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "screeps_room_scheduler_next_start_delay{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 队首开工等待"
+            },
+            {
+              "refId": "B",
+              "expr": "screeps_room_scheduler_next_urgent_slack{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 首个紧急裕度"
+            },
+            {
+              "refId": "C",
+              "expr": "screeps_room_scheduler_forecast_events{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 未来60t事件数"
+            },
+            {
+              "refId": "D",
+              "expr": "screeps_room_scheduler_next_link_event_delay{shard=\"$shard\",room=~\"$room\"}",
+              "legendFormat": "{{room}} 距下个Link事件"
+            }
+          ]
+        },
+        {
           "id": 36,
           "type": "row",
           "title": "防御",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 59,
+            "y": 66,
             "w": 24,
             "h": 1
           },
@@ -2165,7 +2293,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 60,
+            "y": 67,
             "w": 12,
             "h": 7
           },
@@ -2236,7 +2364,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 60,
+            "y": 67,
             "w": 12,
             "h": 7
           },
@@ -2290,7 +2418,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 67,
+            "y": 74,
             "w": 24,
             "h": 1
           },
@@ -2306,7 +2434,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 68,
+            "y": 75,
             "w": 8,
             "h": 8
           },
@@ -2379,7 +2507,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 68,
+            "y": 75,
             "w": 8,
             "h": 8
           },
@@ -2461,7 +2589,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 68,
+            "y": 75,
             "w": 8,
             "h": 8
           },
@@ -2552,7 +2680,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 76,
+            "y": 83,
             "w": 12,
             "h": 6
           },
@@ -2608,7 +2736,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 76,
+            "y": 83,
             "w": 12,
             "h": 6
           },
@@ -2676,7 +2804,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 82,
+            "y": 89,
             "w": 24,
             "h": 1
           },
@@ -2692,7 +2820,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 83,
+            "y": 90,
             "w": 6,
             "h": 4
           },
@@ -2783,7 +2911,7 @@ data:
           },
           "gridPos": {
             "x": 6,
-            "y": 83,
+            "y": 90,
             "w": 6,
             "h": 4
           },
@@ -2844,7 +2972,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 83,
+            "y": 90,
             "w": 6,
             "h": 4
           },
@@ -2917,7 +3045,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 83,
+            "y": 90,
             "w": 6,
             "h": 4
           },
@@ -2968,7 +3096,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 87,
+            "y": 94,
             "w": 12,
             "h": 7
           },
@@ -3053,7 +3181,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 87,
+            "y": 94,
             "w": 12,
             "h": 7
           },
@@ -3118,7 +3246,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 94,
+            "y": 101,
             "w": 8,
             "h": 7
           },
@@ -3175,7 +3303,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 94,
+            "y": 101,
             "w": 8,
             "h": 7
           },
@@ -3230,7 +3358,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 94,
+            "y": 101,
             "w": 8,
             "h": 7
           },
@@ -3277,13 +3405,108 @@ data:
           }
         },
         {
+          "id": 56,
+          "type": "timeseries",
+          "title": "外矿预订剩余 tick",
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 108
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "max": 5000,
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "stepAfter",
+                "lineWidth": 1.5,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "screeps_remote_reservation_ticks{shard=\"$shard\"}",
+              "legendFormat": "{{room}} 预订剩余"
+            }
+          ]
+        },
+        {
+          "id": 57,
+          "type": "timeseries",
+          "title": "外矿预订兵（reserver）在岗数",
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 108
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "stepAfter",
+                "lineWidth": 1.5,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "screeps_remote_creeps{shard=\"$shard\",role=\"reserver\"}",
+              "legendFormat": "{{room}} reserver"
+            }
+          ]
+        },
+        {
           "id": 31,
           "type": "row",
           "title": "采集器",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 101,
+            "y": 115,
             "w": 24,
             "h": 1
           },
@@ -3299,7 +3522,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 102,
+            "y": 116,
             "w": 12,
             "h": 6
           },
@@ -3352,7 +3575,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 102,
+            "y": 116,
             "w": 12,
             "h": 6
           },
