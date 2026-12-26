@@ -142,10 +142,11 @@ spec:
               ion-bot room {{ $labels.room }} on {{ $labels.shard }} has had hostile creeps
               for {{ $value }} consecutive telemetry windows
         # Invader Core (or Invader controller reservation) pauses remote mining without combat.
+        # Kept at severity=info (vmalert/Grafana only, no ntfy) since level 0 cores are cleared automatically.
         - alert: IonBotRemoteInvaderCore
           expr: max by (shard, room) (screeps_remote_invader_core) > 0
           labels:
-            severity: warning
+            severity: info
           annotations:
             summary: >-
               ion-bot remote room {{ $labels.room }} on {{ $labels.shard }} has an Invader Core
@@ -3357,7 +3358,7 @@ data:
             },
             "overrides": []
           },
-          "description": "存在入侵者核心或 Invader 控制器预定时为 1（触发 IonBotRemoteInvaderCore 告警）"
+          "description": "存在入侵者核心或 Invader 控制器预定时为 1（触发 IonBotRemoteInvaderCore info 告警）"
         },
         {
           "id": 44,
