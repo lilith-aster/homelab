@@ -51,6 +51,8 @@ metadata:
   namespace: database
 spec:
   secretName: postgres-mas
+  duration: 43800h
+  renewBefore: 720h
   commonName: mas
   usages:
   - client auth

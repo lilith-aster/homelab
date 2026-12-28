@@ -127,6 +127,8 @@ metadata:
   namespace: database
 spec:
   secretName: postgres-vaultwarden
+  duration: 43800h
+  renewBefore: 720h
   secretTemplate:
     annotations:
       reflector.v1.k8s.emberstack.com/reflection-allowed: "true"

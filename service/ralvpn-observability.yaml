@@ -65,15 +65,15 @@ spec:
             summary: >-
               ralvpn saw {{ $value | humanize }} auth failures in 5m on {{ index $labels "host.name" }}
               ({{ $labels.transport }}/{{ $labels.reason }})
-        # Kept at severity=info (vmalert/Grafana only, no ntfy) until a 24/7
-        # production ralvpn instance is deployed; promote to warning at go-live.
-        - alert: RalvpnTelemetryMissing
-          expr: absent(ralvpn.sessions{service.name="ralvpn"})
-          for: 10m
-          labels:
-            severity: info
-          annotations:
-            summary: "No ralvpn telemetry received in VMSingle for 10m"
+        # Muted until a 24/7 production ralvpn instance is deployed;
+        # uncomment (and promote to warning) at go-live.
+        # - alert: RalvpnTelemetryMissing
+        #   expr: absent(ralvpn.sessions{service.name="ralvpn"})
+        #   for: 10m
+        #   labels:
+        #     severity: info
+        #   annotations:
+        #     summary: "No ralvpn telemetry received in VMSingle for 10m"
 ---
 apiVersion: v1
 kind: ConfigMap

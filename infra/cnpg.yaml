@@ -351,6 +351,8 @@ spec:
   isCA: true
   commonName: db-ca
   secretName: db-ca
+  duration: 87600h
+  renewBefore: 8760h
   secretTemplate:
     labels:
       cnpg.io/reload: "true"
@@ -406,6 +408,8 @@ metadata:
   namespace: database
 spec:
   secretName: postgres-server
+  duration: 43800h
+  renewBefore: 720h
   secretTemplate:
     labels:
       cnpg.io/reload: "true"
@@ -428,6 +432,8 @@ metadata:
   namespace: database
 spec:
   secretName: postgres-streaming-replica
+  duration: 43800h
+  renewBefore: 720h
   secretTemplate:
     labels:
       cnpg.io/reload: "true"
