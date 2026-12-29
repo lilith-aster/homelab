@@ -182,7 +182,7 @@ data:
       ],
       "timezone": "browser",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 2,
       "refresh": "1m",
       "time": {
         "from": "now-6h",
@@ -249,6 +249,74 @@ data:
               "text": "All",
               "value": "$__all"
             }
+          },
+          {
+            "name": "smooth",
+            "type": "custom",
+            "label": "平滑窗口",
+            "description": "对 20 tick（约 65～80 秒）的均值、占比、流量和峰值做滑动窗口聚合",
+            "query": "原始 (2m) : 2m, 5m (~80t) : 5m, 10m (~160t) : 10m, 15m (~240t) : 15m, 30m (~500t) : 30m, 1h (~1000t) : 1h, 3h (~3000t) : 3h, 6h (~6000t) : 6h, 12h (~12000t) : 12h, 1d (~24000t) : 1d",
+            "current": {
+              "selected": true,
+              "text": "15m (~240t)",
+              "value": "15m"
+            },
+            "options": [
+              {
+                "selected": false,
+                "text": "原始 (2m)",
+                "value": "2m"
+              },
+              {
+                "selected": false,
+                "text": "5m (~80t)",
+                "value": "5m"
+              },
+              {
+                "selected": false,
+                "text": "10m (~160t)",
+                "value": "10m"
+              },
+              {
+                "selected": true,
+                "text": "15m (~240t)",
+                "value": "15m"
+              },
+              {
+                "selected": false,
+                "text": "30m (~500t)",
+                "value": "30m"
+              },
+              {
+                "selected": false,
+                "text": "1h (~1000t)",
+                "value": "1h"
+              },
+              {
+                "selected": false,
+                "text": "3h (~3000t)",
+                "value": "3h"
+              },
+              {
+                "selected": false,
+                "text": "6h (~6000t)",
+                "value": "6h"
+              },
+              {
+                "selected": false,
+                "text": "12h (~12000t)",
+                "value": "12h"
+              },
+              {
+                "selected": false,
+                "text": "1d (~24000t)",
+                "value": "1d"
+              }
+            ],
+            "hide": 0,
+            "multi": false,
+            "includeAll": false,
+            "skipUrlSync": false
           }
         ]
       },
@@ -788,7 +856,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_used{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "平均",
               "refId": "A"
             },
@@ -797,7 +865,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_max_used{shard=\"$shard\"}",
+              "expr": "max_over_time(screeps_cpu_max_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "峰值",
               "refId": "B"
             },
@@ -806,7 +874,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}[$smooth])",
               "legendFormat": "意图估算",
               "refId": "C"
             },
@@ -923,7 +991,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_intents_avg_succeeded{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_intents_avg_succeeded{shard=\"$shard\"}[$smooth])",
               "legendFormat": "成功",
               "refId": "A"
             },
@@ -932,7 +1000,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_intents_avg_failed{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_intents_avg_failed{shard=\"$shard\"}[$smooth])",
               "legendFormat": "失败",
               "refId": "B"
             }
@@ -985,7 +1053,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_intents_fail_rate{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_intents_fail_rate{shard=\"$shard\"}[$smooth])",
               "legendFormat": "失败率",
               "refId": "A"
             }
@@ -1102,7 +1170,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_memory_compacts_in_window{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_memory_compacts_in_window{shard=\"$shard\"}[$smooth])",
               "legendFormat": "窗口内压缩",
               "refId": "B"
             }
@@ -1155,7 +1223,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_phases_intents_avg_used{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_phases_intents_avg_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "intents",
               "refId": "A"
             },
@@ -1164,7 +1232,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "label_replace({__name__=~\"screeps_cpu_phases_.+_avg_used\",__name__!~\"screeps_cpu_phases_(intents|setup)_avg_used\",shard=\"$shard\"}, \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_avg_used\")",
+              "expr": "label_replace(avg_over_time({__name__=~\"screeps_cpu_phases_.+_avg_used\",__name__!~\"screeps_cpu_phases_(intents|setup)_avg_used\",shard=\"$shard\"}[$smooth]), \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_avg_used\")",
               "legendFormat": "{{phase}}",
               "refId": "B"
             },
@@ -1173,7 +1241,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_phases_setup_avg_used{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_phases_setup_avg_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "setup",
               "refId": "C"
             },
@@ -1182,7 +1250,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_used{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "总计",
               "refId": "D"
             }
@@ -1258,7 +1326,7 @@ data:
               }
             ]
           },
-          "description": "各阶段 20 tick 窗口内的每 tick 平均 CPU，同一 tick 内多个房间的同一阶段先相加。固定 intents 在最底层、setup 在最顶层；堆叠后约等于总计（虚线）。"
+          "description": "各阶段 按平滑窗口 $smooth 聚合的每 tick 平均 CPU，同一 tick 内多个房间的同一阶段先相加。固定 intents 在最底层、setup 在最顶层；堆叠后约等于总计（虚线）。"
         },
         {
           "id": 35,
@@ -1280,7 +1348,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "label_replace({__name__=~\"screeps_cpu_phases_.+_max_used\",shard=\"$shard\"}, \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_max_used\")",
+              "expr": "label_replace(max_over_time({__name__=~\"screeps_cpu_phases_.+_max_used\",shard=\"$shard\"}[$smooth]), \"phase\", \"$1\", \"__name__\", \"screeps_cpu_phases_(.+)_max_used\")",
               "legendFormat": "{{phase}}",
               "refId": "A"
             }
@@ -1319,7 +1387,7 @@ data:
             },
             "overrides": []
           },
-          "description": "各阶段在 20 tick 窗口内的单 tick 最高 CPU。各阶段峰值可能出现在不同 tick，不能相加。"
+          "description": "各阶段在 平滑窗口 $smooth 内的单 tick 最高 CPU（max_over_time）。各阶段峰值可能出现在不同 tick，不能相加。"
         },
         {
           "id": 50,
@@ -1342,7 +1410,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}[$smooth])",
               "legendFormat": "Intent（估算）",
               "refId": "A"
             },
@@ -1351,7 +1419,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_non_intent_used{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_non_intent_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "非 Intent（JS/寻路）",
               "refId": "B"
             },
@@ -1360,7 +1428,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_used{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_used{shard=\"$shard\"}[$smooth])",
               "legendFormat": "总计",
               "refId": "C"
             },
@@ -1496,7 +1564,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "label_replace({__name__=~\"screeps_intents_by_category_.+_avg_est_cpu\",shard=\"$shard\"}, \"category\", \"$1\", \"__name__\", \"screeps_intents_by_category_(.+)_avg_est_cpu\")",
+              "expr": "label_replace(avg_over_time({__name__=~\"screeps_intents_by_category_.+_avg_est_cpu\",shard=\"$shard\"}[$smooth]), \"category\", \"$1\", \"__name__\", \"screeps_intents_by_category_(.+)_avg_est_cpu\")",
               "legendFormat": "{{category}}",
               "refId": "A"
             },
@@ -1505,7 +1573,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}",
+              "expr": "avg_over_time(screeps_cpu_avg_intent_est_cpu{shard=\"$shard\"}[$smooth])",
               "legendFormat": "总计",
               "refId": "B"
             }
@@ -1615,7 +1683,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_available{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_available{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 可用",
               "refId": "A"
             },
@@ -1686,7 +1754,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_upgrade_container_energy{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_upgrade_container_energy{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 升级容器",
               "refId": "B"
             },
@@ -1695,7 +1763,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_dropped_energy{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_dropped_energy{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 地面掉落",
               "refId": "C"
             }
@@ -1748,7 +1816,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_source_container_fill_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_source_container_fill_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 矿点容器填充",
               "refId": "A"
             },
@@ -1757,7 +1825,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_spawn_utilization{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_spawn_utilization{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} Spawn 占用",
               "refId": "B"
             }
@@ -2045,32 +2113,32 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "screeps_room_links_packet_fill_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_packet_fill_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 单包利用率"
             },
             {
               "refId": "B",
-              "expr": "screeps_room_links_partial_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_partial_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 降格发包比例"
             },
             {
               "refId": "C",
-              "expr": "screeps_room_links_hub_non_empty_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_hub_non_empty_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 枢纽非空占比"
             },
             {
               "refId": "D",
-              "expr": "screeps_room_links_sender_blocked_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_sender_blocked_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 发送端阻塞率"
             },
             {
               "refId": "E",
-              "expr": "screeps_room_links_sender_cooldown_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_sender_cooldown_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 发送端冷却占比"
             },
             {
               "refId": "F",
-              "expr": "screeps_room_links_hub_full_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_hub_full_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 枢纽满载率"
             }
           ]
@@ -2118,27 +2186,27 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "screeps_room_links_packet_energy_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_packet_energy_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 单包均能"
             },
             {
               "refId": "B",
-              "expr": "screeps_room_links_receiver_leftover_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_receiver_leftover_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 发包时接收端残留"
             },
             {
               "refId": "C",
-              "expr": "screeps_room_links_hub_energy_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_hub_energy_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 枢纽均能"
             },
             {
               "refId": "D",
-              "expr": "screeps_room_links_sender_energy_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_sender_energy_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 发送端均能"
             },
             {
               "refId": "E",
-              "expr": "screeps_room_links_upgrade_energy_avg{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_links_upgrade_energy_avg{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 升级端均能"
             }
           ]
@@ -2185,27 +2253,27 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "screeps_room_scheduler_queued_slots{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_queued_slots{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 总槽位"
             },
             {
               "refId": "B",
-              "expr": "screeps_room_scheduler_t0_slots{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_t0_slots{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} T0 灾难"
             },
             {
               "refId": "C",
-              "expr": "screeps_room_scheduler_t1_slots{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_t1_slots{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} T1 接班/防御/预订"
             },
             {
               "refId": "D",
-              "expr": "screeps_room_scheduler_t2_slots{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_t2_slots{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} T2 常规任务"
             },
             {
               "refId": "E",
-              "expr": "screeps_room_scheduler_reserve_slots{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_reserve_slots{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 外矿预订槽位"
             }
           ]
@@ -2251,22 +2319,22 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "screeps_room_scheduler_next_start_delay{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_next_start_delay{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 队首开工等待"
             },
             {
               "refId": "B",
-              "expr": "screeps_room_scheduler_next_urgent_slack{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_next_urgent_slack{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 首个紧急裕度"
             },
             {
               "refId": "C",
-              "expr": "screeps_room_scheduler_forecast_events{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_forecast_events{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 未来60t事件数"
             },
             {
               "refId": "D",
-              "expr": "screeps_room_scheduler_next_link_event_delay{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_scheduler_next_link_event_delay{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 距下个Link事件"
             }
           ]
@@ -2292,7 +2360,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_inflow_harvest{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_inflow_harvest{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "采矿",
               "refId": "A"
             },
@@ -2301,7 +2369,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_inflow_remote{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_inflow_remote{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "外矿运入",
               "refId": "B"
             },
@@ -2310,7 +2378,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_inflow_scavenge{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_inflow_scavenge{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "搬运任务",
               "refId": "C"
             },
@@ -2319,7 +2387,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_inflow_ferry{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_inflow_ferry{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "援建运入",
               "refId": "D"
             },
@@ -2328,7 +2396,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_in_total{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_in_total{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "来源合计",
               "refId": "E"
             },
@@ -2337,7 +2405,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_net{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_net{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "净流向",
               "refId": "F"
             }
@@ -2464,7 +2532,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_outflow_spawn{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_outflow_spawn{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "孵化",
               "refId": "A"
             },
@@ -2473,7 +2541,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_outflow_upgrade{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_outflow_upgrade{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "升级",
               "refId": "B"
             },
@@ -2482,7 +2550,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_outflow_build{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_outflow_build{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "建造",
               "refId": "C"
             },
@@ -2491,7 +2559,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_outflow_repair{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_outflow_repair{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "维修",
               "refId": "D"
             },
@@ -2500,7 +2568,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_outflow_tower{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_outflow_tower{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "防御塔",
               "refId": "E"
             },
@@ -2509,7 +2577,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_outflow_link_loss{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_outflow_link_loss{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "Link 损耗",
               "refId": "F"
             },
@@ -2518,7 +2586,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_energy_flow_out_total{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_energy_flow_out_total{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "消耗合计",
               "refId": "G"
             }
@@ -2739,7 +2807,7 @@ data:
         {
           "id": 24,
           "type": "row",
-          "title": "角色行为（窗口内 tick 占比）",
+          "title": "角色行为（平滑窗口 $smooth 内 tick 占比）",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -2769,7 +2837,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_harvester_work_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_harvester_work_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 工作",
               "refId": "A"
             },
@@ -2778,7 +2846,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_harvester_move_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_harvester_move_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 移动",
               "refId": "B"
             },
@@ -2787,7 +2855,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_harvester_idle_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_harvester_idle_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 空闲",
               "refId": "C"
             }
@@ -2842,7 +2910,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_hauler_collect_move_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_hauler_collect_move_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 取货移动",
               "refId": "A"
             },
@@ -2851,7 +2919,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_hauler_deliver_move_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_hauler_deliver_move_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 投递移动",
               "refId": "B"
             },
@@ -2860,7 +2928,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_hauler_transfer_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_hauler_transfer_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 交接",
               "refId": "C"
             },
@@ -2869,7 +2937,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_hauler_idle_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_hauler_idle_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 空闲",
               "refId": "D"
             }
@@ -2924,7 +2992,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_worker_work_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_worker_work_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 作业",
               "refId": "A"
             },
@@ -2933,7 +3001,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_worker_move_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_worker_move_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 移动",
               "refId": "B"
             },
@@ -2942,7 +3010,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_worker_refill_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_worker_refill_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 补能",
               "refId": "C"
             },
@@ -2951,7 +3019,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_worker_wait_nanny_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_worker_wait_nanny_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 等投喂",
               "refId": "D"
             },
@@ -2960,7 +3028,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_worker_idle_ratio{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_worker_idle_ratio{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} 空闲",
               "refId": "E"
             }
@@ -3015,7 +3083,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_hauler_carry_utilization{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_hauler_carry_utilization{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}}",
               "refId": "A"
             }
@@ -3071,7 +3139,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_harvester_samples{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_harvester_samples{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} harvester",
               "refId": "A"
             },
@@ -3080,7 +3148,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_hauler_samples{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_hauler_samples{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} hauler",
               "refId": "B"
             },
@@ -3089,7 +3157,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_room_worker_samples{shard=\"$shard\",room=~\"$room\"}",
+              "expr": "avg_over_time(screeps_room_worker_samples{shard=\"$shard\",room=~\"$room\"}[$smooth])",
               "legendFormat": "{{room}} worker",
               "refId": "C"
             }
@@ -3638,7 +3706,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "screeps_remote_dropped_energy{shard=\"$shard\",room=~\"$remote_room\"}",
+              "expr": "avg_over_time(screeps_remote_dropped_energy{shard=\"$shard\",room=~\"$remote_room\"}[$smooth])",
               "legendFormat": "{{room}}",
               "refId": "A"
             }
