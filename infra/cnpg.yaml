@@ -72,7 +72,7 @@ spec:
     parameters:
       max_connections: "128"
       max_worker_processes: "8"
-      shared_buffers: "2GB"
+      shared_buffers: "512MB"
       work_mem: "8MB"
       maintenance_work_mem: "128MB"
       log_checkpoints: "on"
