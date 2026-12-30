@@ -1,0 +1,49 @@
+# Expose PVE devbox VM (192.168.1.50:3773) over LAN-only wildcard HTTPS
+# (devbox.internal.lilith-aster.me) so T3 Code environment linking uses TLS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: devbox-t3
+  namespace: manager
+spec:
+  ports:
+    - name: http
+      port: 3773
+      targetPort: 3773
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: devbox-t3-1
+  namespace: manager
+  labels:
+    kubernetes.io/service-name: devbox-t3
+addressType: IPv4
+ports:
+  - name: http
+    port: 3773
+    protocol: TCP
+endpoints:
+  - addresses:
+      - "192.168.1.50"
+    conditions:
+      ready: true
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: devbox-t3
+  namespace: manager
+spec:
+  parentRefs:
+    - name: default
+      sectionName: https
+  hostnames:
+    - devbox.internal.lilith-aster.me
+  rules:
+    - timeouts:
+        request: 0s
+      backendRefs:
+        - name: devbox-t3
+          port: 3773
